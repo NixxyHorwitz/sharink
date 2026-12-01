@@ -205,10 +205,12 @@
 
     // A host key must never be lost, even if this response turns out to be stale
     if (data.hostKey) {
-      hostKey = data.hostKey;
-      store.set(hostKeyStorage(), hostKey);
+      if (data.hostKey !== hostKey) {
+        hostKey = data.hostKey;
+        store.set(hostKeyStorage(), hostKey);
+      }
+      if (!isHost) toast('👑 Kamu host room ini. Kamu yang atur play, pause, prev & next.');
       setHost(true);
-      toast('👑 Kamu host room ini. Kamu yang atur play, pause, prev & next.');
     }
 
     // Responses can arrive out of order: never let an older room state win
@@ -218,7 +220,9 @@
     hostInfo = data.host;
     if (typeof data.isHost === 'boolean') {
       if (data.isHost) setHost(true);
-      else if (isHost) dropHost(hostInfo ? `👑 Host sekarang ${hostInfo.name}` : 'Kamu bukan host lagi', true);
+      // Forget the saved key only when the server said that key is no longer valid
+      else if (isHost) dropHost(hostInfo ? `👑 Host sekarang ${hostInfo.name}` : 'Kamu bukan host lagi', !!data.keyRejected);
+      else if (data.keyRejected) dropHost('', true);
     } else if (data.exists && hostInfo) {
       // Polls don't say who we are, but they do say who the host is
       if (isHost && hostInfo.cid !== cid) dropHost(`👑 Host sekarang ${hostInfo.name}`, false);

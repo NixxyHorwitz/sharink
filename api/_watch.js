@@ -282,15 +282,14 @@ async function handleWatch({ method, query = {}, body = {} }) {
       return { error: 'Sesi bentrok dengan tab lain, muat ulang halaman', status: 403 };
     }
 
-    let isHost = !!(d.host && hostKey && hostKey === d.host.key);
-
-    // Hand-over waiting for this member: give them the new host key
-    if (!isHost && d.pendingHost && d.pendingHost.cid === cid && (!d.pendingHost.sec || d.pendingHost.sec === secHash)) {
-      grantedKey = d.pendingHost.key;
-      delete d.pendingHost;
-      isHost = !!(d.host && d.host.key === grantedKey);
-      if (!isHost) grantedKey = null;
-    }
+    const keyMatches = !!(d.host && hostKey && hostKey === d.host.key);
+    // The host is recognised by its tab (cid + private secret) as well as by the key, so a
+    // lost key (or a hand-over whose reply went missing) never locks the host out.
+    const hostSec = d.host ? d.host.sec || (d.members[d.host.cid] && d.members[d.host.cid].sec) || '' : '';
+    const sameTab = !!(d.host && cid && d.host.cid === cid && secHash && hostSec && hostSec === secHash);
+    let isHost = keyMatches || sameTab;
+    const keyRejected = !!(hostKey && !keyMatches);
+    delete d.pendingHost; // legacy one-shot hand-over, no longer needed
 
     if (HOST_ONLY.has(action) && !isHost) {
       return { error: d.host ? `Hanya host (${d.host.name}) yang bisa mengatur video` : 'Hanya host yang bisa mengatur video', status: 403 };
@@ -300,12 +299,13 @@ async function handleWatch({ method, query = {}, body = {} }) {
       d.host.seen = now;
       d.host.cid = cid;
       d.host.name = name;
+      if (secHash) d.host.sec = secHash;
+      grantedKey = d.host.key; // always hand the current key back to the host
     } else if (action === 'hello' && (!d.host || now - d.host.seen > HOST_TIMEOUT_MS)) {
       // First person in the room (or replacement for an absent host) becomes host
       const previous = d.host ? d.host.name : null;
       grantedKey = newId(16);
-      d.host = { key: grantedKey, cid, name, seen: now };
-      delete d.pendingHost;
+      d.host = { key: grantedKey, cid, name, seen: now, sec: secHash };
       isHost = true;
       if (previous) pushChat(d, { cid: '', name, text: `👑 ${name} sekarang jadi host (host sebelumnya tidak aktif)`, sys: true });
     }
@@ -418,13 +418,13 @@ async function handleWatch({ method, query = {}, body = {} }) {
         const tm = target ? d.members[target] : null;
         if (!tm || target === cid) return { error: 'Pilih member lain yang sedang online' };
         if (now - tm.seen > MEMBER_ACTIVE_MS) return { error: `${tm.name} sedang offline` };
-        const key = newId(16);
-        d.host = { key, cid: target, name: tm.name, seen: now };
-        d.pendingHost = { cid: target, key, sec: tm.sec || '' };
+        // The new host's tab is recognised by its own secret right away; it gets the key on its next request
+        d.host = { key: newId(16), cid: target, name: tm.name, seen: now, sec: tm.sec || '' };
+        grantedKey = null; // the old host must not receive the new key
         d.v++;
         pushChat(d, { cid: '', name, text: `👑 ${name} menyerahkan host ke ${tm.name}`, sys: true });
         if (cid) d.members[cid] = { name, seen: now, sec: secHash || (known && known.sec) || '' };
-        return { isHost: false };
+        return { isHost: false, keyRejected: true };
       }
 
       case 'restore': {
@@ -458,13 +458,13 @@ async function handleWatch({ method, query = {}, body = {} }) {
     for (const [id, m] of Object.entries(d.members)) {
       if (now - m.seen > MEMBER_PRUNE_MS) delete d.members[id];
     }
-    return { isHost };
+    return { isHost, keyRejected: !isHost && keyRejected };
   });
 
   if (result.error) return fail(result.status || 400, result.error);
 
-  const extra = { isHost: result.isHost };
-  if (grantedKey) extra.hostKey = grantedKey;
+  const extra = { isHost: result.isHost, keyRejected: !!result.keyRejected };
+  if (grantedKey && result.isHost) extra.hostKey = grantedKey;
   return { status: 200, body: snapshot(room, data, since, extra, rsince) };
 }
 
