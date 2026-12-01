@@ -127,6 +127,19 @@ Jika hanya ingin mengirim link antarperangkat di jaringan WiFi rumah yang sama:
 
 ---
 
+## 🎬 4. Nonton YouTube Bareng
+
+Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube Bareng"** (atau langsung `/watch.html?room=KODE`).
+
+1. Isi nama & kode room (tanpa login), klik **Gabung & Nonton**.
+2. Tempel link YouTube &rarr; **Putar**. Semua orang di room yang sama ikut memutar.
+3. Play, pause & geser waktu otomatis tersinkron (cek tiap ±1 detik). Ada daftar penonton & obrolan.
+4. Tombol **🔗 Undang** menyalin link room untuk dikirim ke pasangan.
+
+> **Penting untuk Vercel:** sinkronisasi memakai HTTP polling ke `/api/watch`. Tanpa penyimpanan bersama, data room hanya ada di memori satu instance server, jadi kalau Vercel memakai lebih dari satu instance, room bisa tidak sinkron. Tambahkan integrasi **Upstash Redis** (gratis) di dashboard Vercel &rarr; Storage; env `UPSTASH_REDIS_REST_URL`/`KV_REST_API_URL` akan terbaca otomatis. Cek di `/api/health` &rarr; `watchStorage` harus `upstash`.
+
+---
+
 ## ⌨️ Pintasan Cepat
 
 | Aksi | Cara |

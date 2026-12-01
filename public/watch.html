@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nonton Bareng 🎬 Sharink</title>
+  <link rel="icon" type="image/png" href="icon48.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="watch.css">
+</head>
+<body class="watch-body">
+  <div class="watch-container">
+    <header class="watch-header">
+      <a href="./" class="back-link">&larr; Sharink</a>
+      <h1 class="watch-title">🎬 Nonton YouTube Bareng</h1>
+      <div class="status-pill" id="statusPill">
+        <span class="status-dot"></span>
+        <span id="statusText">Belum gabung</span>
+      </div>
+    </header>
+
+    <!-- Join screen -->
+    <section class="card join-card" id="joinScreen">
+      <h2 class="card-title">🍿 Masuk ke Room</h2>
+      <p class="join-desc">Tanpa login. Pakai kode room yang sama, video akan diputar, dijeda &amp; dimajukan bersamaan.</p>
+      <div class="form-group">
+        <label class="label" for="nameInput">Nama kamu</label>
+        <input type="text" id="nameInput" maxlength="24" placeholder="Misal: Fahri" autocomplete="nickname">
+      </div>
+      <div class="form-group">
+        <label class="label" for="roomInput">Kode room</label>
+        <div class="input-group">
+          <input type="text" id="roomInput" maxlength="32" placeholder="FAHRI-JIHAN" autocomplete="off" spellcheck="false">
+          <button type="button" id="btnRandomRoom" class="btn btn-ghost" title="Buat kode room baru">🎲</button>
+        </div>
+      </div>
+      <button type="button" id="btnJoin" class="btn btn-love btn-block">💞 Gabung &amp; Nonton</button>
+      <p id="joinError" class="feedback-msg error"></p>
+    </section>
+
+    <!-- Watch screen -->
+    <main class="watch-grid" id="watchScreen" hidden>
+      <div class="watch-main">
+        <div class="player-card">
+          <div class="player-frame">
+            <div id="player"></div>
+            <div class="player-placeholder" id="placeholder">
+              <span class="placeholder-emoji">📺</span>
+              <p>Belum ada video. Tempel link YouTube di bawah untuk mulai nonton bareng.</p>
+            </div>
+            <button type="button" class="tap-overlay" id="tapOverlay" hidden>
+              <span>▶</span>
+              <span>Ketuk untuk ikut nonton</span>
+            </button>
+          </div>
+        </div>
+
+        <form class="card load-card" id="loadForm">
+          <div class="input-group">
+            <input type="text" id="videoInput" placeholder="Tempel link YouTube… (youtube.com/watch?v=… / youtu.be/…)" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn btn-primary">Putar</button>
+          </div>
+          <p class="now-playing" id="nowPlaying"></p>
+        </form>
+      </div>
+
+      <aside class="watch-side">
+        <section class="card room-card">
+          <div class="room-row">
+            <div>
+              <span class="label">Room</span>
+              <div class="room-code" id="roomCode">-</div>
+            </div>
+            <div class="room-actions">
+              <button type="button" class="btn btn-ghost" id="btnInvite">🔗 Undang</button>
+              <button type="button" class="btn btn-ghost" id="btnLeave" title="Keluar room">🚪</button>
+            </div>
+          </div>
+          <div class="members" id="membersList"></div>
+          <p class="storage-warning" id="storageWarning" hidden>
+            ⚠️ Server belum memakai penyimpanan bersama (Upstash). Kalau sinkron kadang meleset, tambahkan integrasi Upstash Redis di Vercel.
+          </p>
+        </section>
+
+        <section class="card chat-card">
+          <h2 class="card-title">💬 Obrolan</h2>
+          <div class="chat-list" id="chatList">
+            <div class="chat-empty">Belum ada pesan.</div>
+          </div>
+          <form class="chat-form" id="chatForm">
+            <input type="text" id="chatInput" maxlength="300" placeholder="Tulis pesan…" autocomplete="off">
+            <button type="submit" class="btn btn-primary">Kirim</button>
+          </form>
+        </section>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="watch.js"></script>
+</body>
+</html>

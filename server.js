@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer, WebSocket } = require('ws');
+const { handleWatch, storageMode } = require('./api/_watch');
 
 const PORT = process.env.PORT || 3000;
 
@@ -69,7 +70,7 @@ const server = http.createServer((req, res) => {
   // Healthcheck
   if (pathname === '/api/health' || pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok', uptime: process.uptime(), time: new Date().toISOString() }));
+    res.end(JSON.stringify({ status: 'ok', uptime: process.uptime(), watchStorage: storageMode(), time: new Date().toISOString() }));
     return;
   }
 
@@ -159,8 +160,34 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // REST API: GET/POST /api/watch (Nonton YouTube Bareng sync)
+  if (pathname === '/api/watch' && (req.method === 'GET' || req.method === 'POST')) {
+    const respond = (out) => {
+      res.writeHead(out.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(out.body));
+    };
+    const run = (body) => {
+      handleWatch({ method: req.method, query: Object.fromEntries(parsedUrl.searchParams), body })
+        .then(respond)
+        .catch(err => respond({ status: 500, body: { success: false, error: err.message } }));
+    };
+    if (req.method === 'GET') {
+      run({});
+    } else {
+      let body = '';
+      req.on('data', chunk => {
+        body += chunk;
+        if (body.length > 20000) req.destroy();
+      });
+      req.on('end', () => run(body));
+    }
+    return;
+  }
+
   // Serve static files from ./public
-  let filePath = path.join(__dirname, 'public', pathname === '/' ? 'index.html' : pathname);
+  let staticPath = pathname === '/' ? 'index.html' : pathname;
+  if (pathname === '/watch' || pathname === '/watch/') staticPath = 'watch.html';
+  let filePath = path.join(__dirname, 'public', staticPath);
   
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {
@@ -189,9 +216,9 @@ const wss = new WebSocketServer({ server });
 wss.on('connection', (ws) => {
   let currentPairCode = null;
   let deviceName = 'Browser';
-  let isAlive = true;
+  ws.isAlive = true;
 
-  ws.on('pong', () => { isAlive = true; });
+  ws.on('pong', () => { ws.isAlive = true; });
 
   ws.on('message', (raw) => {
     try {

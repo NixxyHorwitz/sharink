@@ -13,6 +13,8 @@ if (file_exists($publicIndex)) {
     $html = str_replace('src="fahri.jpg"', 'src="public/fahri.jpg"', $html);
     $html = str_replace('src="jihan.jpg"', 'src="public/jihan.jpg"', $html);
     $html = str_replace('href="sharink-extension.zip"', 'href="public/sharink-extension.zip"', $html);
+    $html = str_replace('href="watch.css"', 'href="public/watch.css"', $html);
+    $html = str_replace('href="watch.html"', 'href="public/watch.html"', $html);
     echo $html;
 } else {
     echo "<h1>Sharink Server</h1><p>Public directory not found.</p>";
