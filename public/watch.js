@@ -812,8 +812,142 @@
     (list || []).forEach((r) => {
       if (r.t <= lastReactT) return;
       lastReactT = r.t;
-      if (r.cid !== cid) spawnReaction(r.emoji, r.name);
+      if (r.cid === cid) return; // ours already played/showed locally
+      if (r.sound) playRoomSound(r.sound, r.name);
+      else spawnReaction(r.emoji, r.name);
     });
+  }
+
+  // ---------- Soundboard ----------
+  const SB = window.SharinkSound;
+  const SOUND_COOLDOWN_MS = 1200;
+  let soundCooldownUntil = 0;
+  let duckCount = 0;
+  let duckRestore = null;
+  let warnedSoundLocked = false;
+
+  // Lower the video a little while a sound plays so it can be heard
+  function duckVideo(seconds) {
+    if (!playerReady || !player || !seconds) return;
+    try {
+      if (duckCount === 0) {
+        duckRestore = player.getVolume();
+        if (!player.isMuted() && duckRestore > 10) player.setVolume(Math.round(duckRestore * 0.35));
+      }
+      duckCount++;
+      setTimeout(() => {
+        duckCount = Math.max(0, duckCount - 1);
+        if (duckCount === 0 && duckRestore !== null) {
+          player.setVolume(duckRestore);
+          duckRestore = null;
+        }
+      }, seconds * 1000 + 150);
+    } catch (e) { /* player not ready */ }
+  }
+
+  async function playRoomSound(id, who) {
+    const s = SB && SB.byId[id];
+    if (!s) return;
+    spawnReaction(s.emoji, who ? `${who} · ${s.label}` : s.label);
+    if (SB.muted) return;
+    if (SB.isLocked() && !warnedSoundLocked) {
+      warnedSoundLocked = true;
+      toast('🔇 Ketuk layar sekali supaya soundboard bisa terdengar');
+    }
+    const dur = await SB.play(id);
+    duckVideo(Math.min(dur, 4));
+  }
+
+  function setSoundCooldown() {
+    soundCooldownUntil = Date.now() + SOUND_COOLDOWN_MS;
+    const grid = $('sbGrid');
+    grid.classList.remove('cooling');
+    void grid.offsetWidth; // restart the sweep animation
+    grid.classList.add('cooling');
+    setTimeout(() => grid.classList.remove('cooling'), SOUND_COOLDOWN_MS);
+  }
+
+  function sendSound(id, btn) {
+    if (!room || Date.now() < soundCooldownUntil) return;
+    SB.unlock();
+    setSoundCooldown();
+    if (btn) {
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+    }
+    playRoomSound(id, '');
+    api('POST', { action: 'sound', sound: id }).then(handleSnapshot).catch((e) => toast('⚠️ ' + e.message));
+  }
+
+  function renderVolumeUi() {
+    $('sbVolume').value = Math.round(SB.volume * 100);
+    $('sbMute').textContent = SB.muted ? '🔇' : SB.volume < 0.4 ? '🔉' : '🔊';
+    $('sbMute').title = SB.muted ? 'Nyalakan soundboard' : 'Bisukan soundboard';
+    $('sbVolume').disabled = SB.muted;
+  }
+
+  function initSoundboard() {
+    if (!SB) { $('sbToggle').hidden = true; return; }
+    const grid = $('sbGrid');
+    SB.SOUNDS.forEach((s) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sb-btn';
+      b.dataset.sound = s.id;
+      b.title = s.label;
+      const e = document.createElement('span');
+      e.className = 'sb-emoji';
+      e.textContent = s.emoji;
+      const l = document.createElement('span');
+      l.className = 'sb-label';
+      l.textContent = s.label;
+      b.append(e, l);
+      grid.appendChild(b);
+    });
+    grid.addEventListener('click', (e) => {
+      const b = e.target.closest('.sb-btn');
+      if (b) sendSound(b.dataset.sound, b);
+    });
+
+    const credits = $('sbCredits');
+    SB.SOUNDS.filter(s => s.credit).forEach((s) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = s.credit.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = s.credit.title;
+      li.append(`${s.emoji} `, a, ` — ${s.credit.author} (${s.credit.license}, Wikimedia Commons)`);
+      credits.appendChild(li);
+    });
+    const li = document.createElement('li');
+    li.textContent = 'Suara lain dibuat langsung di browser (Web Audio).';
+    credits.appendChild(li);
+
+    $('sbToggle').addEventListener('click', () => {
+      const panel = $('soundboard');
+      const open = panel.hidden;
+      panel.hidden = !open;
+      $('sbToggle').setAttribute('aria-expanded', String(open));
+      $('sbToggle').classList.toggle('active', open);
+      SB.unlock();
+      if (open) SB.preload();
+    });
+    $('sbVolume').addEventListener('input', () => {
+      SB.setVolume($('sbVolume').value / 100);
+      renderVolumeUi();
+    });
+    $('sbMute').addEventListener('click', () => {
+      SB.unlock();
+      SB.setMuted(!SB.muted);
+      renderVolumeUi();
+    });
+    renderVolumeUi();
+
+    // Browsers only allow audio after a tap: unlock on the first interaction anywhere
+    const unlockOnce = () => { SB.unlock(); };
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, unlockOnce, { passive: true }));
   }
 
   function sendReaction(emoji, btn) {
@@ -937,6 +1071,10 @@
     $('btnJoin').disabled = false;
     handleSnapshot(first);
     loadYouTubeApi();
+    if (SB) {
+      SB.unlock();
+      setTimeout(() => SB.preload(), 3000); // so the first sound from others plays without delay
+    }
     maybeRestore(first);
 
     // Poll faster while people are chatting, normal speed otherwise
@@ -966,6 +1104,7 @@
 
   // ---------- UI wiring ----------
   function init() {
+    initSoundboard();
     const params = new URLSearchParams(location.search);
     const roomFromUrl = cleanRoomCode(params.get('room'));
     const savedName = store.get('sharink_watch_name', '');

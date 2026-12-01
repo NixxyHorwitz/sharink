@@ -128,6 +128,7 @@
             <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span id="typingText"></span>
           </div>
+          <div class="react-row">
           <div class="react-bar" id="reactBar" aria-label="Kirim reaksi">
             <button type="button" data-emoji="❤️" title="Reaksi ❤️">❤️</button>
             <button type="button" data-emoji="😂" title="Reaksi 😂">😂</button>
@@ -137,6 +138,20 @@
             <button type="button" data-emoji="🔥" title="Reaksi 🔥">🔥</button>
             <button type="button" data-emoji="🎉" title="Reaksi 🎉">🎉</button>
             <button type="button" data-emoji="😍" title="Reaksi 😍">😍</button>
+          </div>
+            <button type="button" class="sb-toggle" id="sbToggle" title="Buka soundboard" aria-expanded="false" aria-controls="soundboard">🎵 <span>Sound</span></button>
+          </div>
+          <div class="soundboard" id="soundboard" hidden>
+            <div class="sb-head">
+              <span class="sb-title">🎵 Soundboard <small>terdengar oleh semua</small></span>
+              <button type="button" class="sb-mute" id="sbMute" title="Bisukan soundboard">🔊</button>
+              <input type="range" class="sb-volume" id="sbVolume" min="0" max="100" step="5" aria-label="Volume soundboard">
+            </div>
+            <div class="sb-grid" id="sbGrid"></div>
+            <details class="sb-credits">
+              <summary>Sumber suara</summary>
+              <ul id="sbCredits"></ul>
+            </details>
           </div>
           <form class="chat-form" id="chatForm">
             <input type="text" id="chatInput" maxlength="300" placeholder="Tulis pesan…" autocomplete="off" enterkeyhint="send">
@@ -151,6 +166,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
+  <script src="soundboard.js"></script>
   <script src="watch.js"></script>
 </body>
 </html>

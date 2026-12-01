@@ -137,6 +137,9 @@ Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube Bareng"** (atau
 4. Host refresh halaman: tetap jadi host (kunci host disimpan di localStorage) dan detik terakhir + antrean juga disimpan di localStorage, jadi kalau room di server hilang, tontonan dipulihkan dari detik terakhir.
 5. Kalau host tidak aktif lebih dari 90 detik, member berikutnya yang aktif otomatis jadi host.
 6. Tombol **🔗 Undang** menyalin link room untuk dikirim ke pasangan.
+7. **🎵 Sound** (di bawah obrolan) membuka soundboard: 12 suara yang terdengar oleh semua orang di room, dengan volume/mute sendiri dan jeda 1,2 detik per orang supaya tidak di-spam.
+   - Rekaman (tepuk tangan, ooh-ahh, drum roll, suit-suit, muach, krik krik) diambil dari Wikimedia Commons, semuanya Public Domain / CC0. Daftar sumbernya ada di panel "Sumber suara".
+   - Efek kartun (ba dum tss, boing, wah wah wah, terompet, tada, deg-degan) dibuat langsung di browser dengan Web Audio.
 
 > **Penyimpanan (Upstash Redis):** sinkronisasi memakai HTTP polling ke `/api/watch`, jadi data room harus disimpan di tempat bersama. Isi environment variable `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` di Vercel (Settings &rarr; Environment Variables), lalu redeploy. Untuk lokal, taruh keduanya di file `.env` (sudah di-ignore git). Cek di `/api/health` &rarr; `watchStorage` harus `upstash`. **Jangan commit token ke repo.**
 

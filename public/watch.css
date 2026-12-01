@@ -919,6 +919,227 @@
   margin-left: 2px;
 }
 
+/* ---------- Soundboard ---------- */
+.react-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.react-row .react-bar {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 0;
+}
+
+.sb-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #fecdd3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--primary-hover);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+  touch-action: manipulation;
+}
+
+.sb-toggle:hover {
+  background: #fff1f2;
+}
+
+.sb-toggle.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(225, 29, 72, 0.3);
+}
+
+@media (max-width: 400px) {
+  .sb-toggle span {
+    display: none;
+  }
+
+  .sb-toggle {
+    padding: 0 10px;
+  }
+}
+
+.soundboard {
+  margin: 0 0 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff1f2, #fdf4ff);
+  border: 1px solid var(--border);
+  animation: sb-open 0.22s ease both;
+  transform-origin: bottom center;
+}
+
+@keyframes sb-open {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.sb-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sb-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #9f1239;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-title small {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.sb-mute {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.sb-volume {
+  width: 90px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+
+.sb-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sb-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 6px 4px;
+  border: 1px solid #fecdd3;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
+  touch-action: manipulation;
+}
+
+.sb-btn:hover {
+  background: #fff5f7;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(225, 29, 72, 0.15);
+}
+
+.sb-btn:active {
+  transform: scale(0.94);
+}
+
+.sb-btn.pop .sb-emoji {
+  animation: react-pop 0.4s ease;
+}
+
+.sb-emoji {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.sb-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #881337;
+  text-align: center;
+  line-height: 1.15;
+}
+
+/* 1.2s cooldown: a soft sweep over the grid, taps ignored meanwhile */
+.sb-grid.cooling .sb-btn {
+  pointer-events: none;
+}
+
+.sb-grid.cooling .sb-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.65);
+  transform-origin: left center;
+  animation: sb-cool 1.2s linear forwards;
+}
+
+@keyframes sb-cool {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.sb-credits {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sb-credits summary {
+  cursor: pointer;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+.sb-credits ul {
+  margin: 4px 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sb-credits a {
+  color: var(--primary-hover);
+}
+
+@media (max-width: 400px) {
+  .sb-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sb-volume {
+    width: 70px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 541px) {
+  .watch-side .soundboard {
+    flex-shrink: 0;
+  }
+}
+
 /* ---------- Floating reactions over the video ---------- */
 .reaction-layer {
   position: absolute;

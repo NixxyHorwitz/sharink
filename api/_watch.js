@@ -15,6 +15,8 @@ const MAX_CHAT = 60;
 const MAX_REACTS = 30;
 const TYPING_MS = 4500;              // "sedang mengetik" stays this long after the last keystroke ping
 const REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🔥', '🎉', '😍'];
+const SOUNDS = ['clap', 'ooh', 'drumroll', 'whistle', 'kiss', 'crickets', 'rimshot', 'boing', 'sadtrombone', 'airhorn', 'tada', 'heartbeat'];
+const SOUND_COOLDOWN_MS = 1200;      // per person, so nobody can machine-gun the room
 const MAX_PLAYLIST = 50;
 const MAX_POS = 12 * 60 * 60;
 
@@ -334,12 +336,24 @@ async function handleWatch({ method, query = {}, body = {} }) {
       case 'typing':
         break; // handled below with the member record
 
-      case 'react': {
-        const emoji = String(body.emoji || '');
-        if (!REACTIONS.includes(emoji)) return { error: 'Reaksi tidak dikenal' };
+      case 'react':
+      case 'sound': {
+        const item = { cid, name };
+        if (action === 'react') {
+          const emoji = String(body.emoji || '');
+          if (!REACTIONS.includes(emoji)) return { error: 'Reaksi tidak dikenal' };
+          item.emoji = emoji;
+        } else {
+          const sound = String(body.sound || '');
+          if (!SOUNDS.includes(sound)) return { error: 'Suara tidak dikenal' };
+          if (known && known.lastSound && now - known.lastSound < SOUND_COOLDOWN_MS) {
+            return { error: 'Sabar, tunggu sebentar sebelum memutar suara lagi', status: 429 };
+          }
+          item.sound = sound;
+        }
         d.reacts = d.reacts || [];
         const last = d.reacts.length ? d.reacts[d.reacts.length - 1].t : 0;
-        d.reacts.push({ t: Math.max(now, last + 1), cid, name, emoji });
+        d.reacts.push({ t: Math.max(now, last + 1), ...item });
         if (d.reacts.length > MAX_REACTS) d.reacts.splice(0, d.reacts.length - MAX_REACTS);
         break;
       }
@@ -452,7 +466,8 @@ async function handleWatch({ method, query = {}, body = {} }) {
         name,
         seen: now,
         sec: secHash || (known && known.sec) || '',
-        typing: action === 'typing' ? now : prevTyping
+        typing: action === 'typing' ? now : prevTyping,
+        lastSound: action === 'sound' ? now : (known && known.lastSound) || 0
       };
     }
     for (const [id, m] of Object.entries(d.members)) {
