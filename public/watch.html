@@ -44,6 +44,7 @@
         <div class="player-card">
           <div class="player-frame">
             <div id="player"></div>
+            <div class="sync-indicator" id="syncIndicator">⟳ Menyamakan…</div>
             <div class="player-placeholder" id="placeholder">
               <span class="placeholder-emoji">📺</span>
               <p>Belum ada video. Tempel link YouTube di bawah untuk mulai nonton bareng.</p>
@@ -55,13 +56,38 @@
           </div>
         </div>
 
+        <section class="card control-card">
+          <div class="now-row">
+            <div class="now-info">
+              <div class="now-title" id="nowTitle">Belum ada video</div>
+              <p class="now-playing" id="nowPlaying"></p>
+            </div>
+            <div class="host-controls" id="hostControls">
+              <button type="button" class="ctrl-btn" id="btnPrev" title="Video sebelumnya">⏮</button>
+              <button type="button" class="ctrl-btn ctrl-main" id="btnToggle" title="Play / Pause">▶</button>
+              <button type="button" class="ctrl-btn" id="btnNext" title="Video berikutnya">⏭</button>
+            </div>
+          </div>
+          <p class="control-note" id="controlNote"></p>
+        </section>
+
         <form class="card load-card" id="loadForm">
           <div class="input-group">
             <input type="text" id="videoInput" placeholder="Tempel link YouTube… (youtube.com/watch?v=… / youtu.be/…)" autocomplete="off" spellcheck="false">
-            <button type="submit" class="btn btn-primary">Putar</button>
+            <button type="submit" class="btn btn-primary host-only" id="btnPlayNow" title="Putar sekarang untuk semua">▶ Putar</button>
+            <button type="button" class="btn btn-ghost" id="btnQueue" title="Tambahkan ke antrean">+ Antrean</button>
           </div>
-          <p class="now-playing" id="nowPlaying"></p>
         </form>
+
+        <section class="card queue-card">
+          <div class="card-header-flex">
+            <h2 class="card-title">📃 Antrean</h2>
+            <span class="queue-count" id="queueCount"></span>
+          </div>
+          <ol class="queue-list" id="queueList">
+            <li class="queue-empty">Antrean kosong. Tempel link YouTube lalu klik + Antrean.</li>
+          </ol>
+        </section>
       </div>
 
       <aside class="watch-side">

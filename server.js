@@ -3,6 +3,15 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer, WebSocket } = require('ws');
+
+// Load .env for local runs (Vercel injects environment variables itself)
+try {
+  fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/).forEach(line => {
+    const m = line.match(/^\s*([A-Za-z0-9_]+)\s*=\s*"?([^"]*)"?\s*$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+  });
+} catch (e) { /* no .env file */ }
+
 const { handleWatch, storageMode } = require('./api/_watch');
 
 const PORT = process.env.PORT || 3000;

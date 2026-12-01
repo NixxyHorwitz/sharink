@@ -1,21 +1,53 @@
-// api/_watch.js - Shared "Watch YouTube Together" room logic.
+// api/_watch.js - Shared "Nonton YouTube Bareng" room logic.
 // Used by server.js (Node / Vercel server entry) and api/watch.js (Vercel function).
-// Storage: Upstash Redis REST when configured, otherwise in-memory (per instance).
+// Storage: Upstash Redis REST when configured (atomic compare-and-set), otherwise in-memory.
+
+const crypto = require('crypto');
 
 const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
-const ROOM_TTL_SEC = 6 * 60 * 60;   // room disappears after 6h of inactivity
+const ROOM_TTL_SEC = 24 * 60 * 60;  // room disappears after 24h of inactivity
 const MEMBER_ACTIVE_MS = 20000;     // member counts as online if seen in last 20s
 const MEMBER_PRUNE_MS = 60000;
+const HOST_TIMEOUT_MS = 90000;      // host role can be taken over after 90s of absence
 const MAX_CHAT = 60;
+const MAX_PLAYLIST = 50;
 const MAX_POS = 12 * 60 * 60;
 
 if (!global._sharink_watch) global._sharink_watch = new Map();
 const mem = global._sharink_watch;
 
+// Atomic save: only write when the stored revision still matches what we read.
+const CAS_SCRIPT = `
+local cur = redis.call('GET', KEYS[1])
+local rev = 0
+if cur then
+  local ok, d = pcall(cjson.decode, cur)
+  if ok and type(d) == 'table' and d.rev then rev = tonumber(d.rev) end
+end
+if rev ~= tonumber(ARGV[2]) then return 0 end
+redis.call('SET', KEYS[1], ARGV[1], 'EX', tonumber(ARGV[3]))
+return 1
+`;
+
 function storageMode() {
   return UPSTASH_URL && UPSTASH_TOKEN ? 'upstash' : 'memory';
+}
+
+async function upstash(command) {
+  const res = await fetch(UPSTASH_URL, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${UPSTASH_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(command)
+  });
+  const j = await res.json();
+  if (j && j.error) throw new Error('Upstash: ' + j.error);
+  return j ? j.result : null;
+}
+
+function roomKey(room) {
+  return `sharink:watch:${room}`;
 }
 
 function cleanRoom(raw) {
@@ -33,12 +65,24 @@ function clampPos(raw) {
   return Math.min(n, MAX_POS);
 }
 
+function validVideoId(id) {
+  return /^[A-Za-z0-9_-]{11}$/.test(String(id || ''));
+}
+
+function newId(len = 8) {
+  return crypto.randomBytes(len).toString('hex');
+}
+
 function emptyRoom() {
   const now = Date.now();
   return {
+    rev: 0,
     epoch: now,
     v: 0,
-    state: { videoId: null, playing: false, pos: 0, at: now, by: '' },
+    host: null,
+    playlist: [],
+    index: -1,
+    state: { playing: false, pos: 0, at: now, by: '' },
     members: {},
     chat: [],
     updated: now
@@ -46,65 +90,94 @@ function emptyRoom() {
 }
 
 async function loadRoom(room) {
-  const key = `sharink:watch:${room}`;
   if (storageMode() === 'upstash') {
-    try {
-      const res = await fetch(`${UPSTASH_URL}/get/${encodeURIComponent(key)}`, {
-        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` }
-      });
-      const j = await res.json();
-      if (j && typeof j.result === 'string') return JSON.parse(j.result);
-      return null;
-    } catch (e) {
-      console.error('watch: upstash load error', e);
-    }
+    const raw = await upstash(['GET', roomKey(room)]);
+    return typeof raw === 'string' ? JSON.parse(raw) : null;
   }
   const r = mem.get(room);
   if (r && Date.now() - r.updated > ROOM_TTL_SEC * 1000) {
     mem.delete(room);
     return null;
   }
-  return r || null;
+  return r ? JSON.parse(JSON.stringify(r)) : null;
 }
 
-async function saveRoom(room, data) {
-  const key = `sharink:watch:${room}`;
+async function casSave(room, data, expectedRev) {
   if (storageMode() === 'upstash') {
-    try {
-      await fetch(UPSTASH_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${UPSTASH_TOKEN}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(['SET', key, JSON.stringify(data), 'EX', ROOM_TTL_SEC])
-      });
-      return;
-    } catch (e) {
-      console.error('watch: upstash save error', e);
-    }
+    const ok = await upstash(['EVAL', CAS_SCRIPT, '1', roomKey(room), JSON.stringify(data), String(expectedRev), String(ROOM_TTL_SEC)]);
+    return ok === 1;
   }
+  const cur = mem.get(room);
+  if ((cur ? cur.rev || 0 : 0) !== expectedRev) return false;
   mem.set(room, data);
   if (mem.size > 300) {
-    // drop the least recently updated rooms
     const sorted = [...mem.entries()].sort((a, b) => a[1].updated - b[1].updated);
     for (let i = 0; i < sorted.length - 300; i++) mem.delete(sorted[i][0]);
   }
+  return true;
 }
 
-function snapshot(room, data, since) {
+// Read-modify-write with retries. fn(data) mutates data and may return { error, status, extra }.
+async function mutate(room, fn) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const cur = await loadRoom(room);
+    const data = cur || emptyRoom();
+    const prevRev = cur ? cur.rev || 0 : 0;
+    data.members = data.members || {};
+    data.chat = data.chat || [];
+    data.playlist = data.playlist || [];
+    if (typeof data.index !== 'number') data.index = -1;
+
+    const result = fn(data) || {};
+    if (result.error) return { data: cur, result };
+
+    data.rev = prevRev + 1;
+    data.updated = Date.now();
+    if (await casSave(room, data, prevRev)) return { data, result };
+    await new Promise(r => setTimeout(r, 30 + Math.random() * 70));
+  }
+  throw new Error('Room sedang sibuk, coba lagi');
+}
+
+function currentItem(data) {
+  return data.index >= 0 && data.index < data.playlist.length ? data.playlist[data.index] : null;
+}
+
+function snapshot(room, data, since, extra = {}) {
   const now = Date.now();
+  const exists = !!data;
+  data = data || emptyRoom();
+  const item = currentItem(data);
   const members = Object.entries(data.members || {})
     .filter(([, m]) => now - m.seen < MEMBER_ACTIVE_MS)
     .map(([cid, m]) => ({ cid, name: m.name }));
   const chat = (data.chat || []).filter(c => c.t > since);
+  const host = data.host
+    ? { cid: data.host.cid, name: data.host.name, online: now - data.host.seen < MEMBER_ACTIVE_MS }
+    : null;
   return {
     success: true,
     room,
-    epoch: data.epoch,
+    exists,
+    epoch: exists ? data.epoch : null,
     v: data.v,
-    state: data.state,
+    state: {
+      itemId: item ? item.id : null,
+      videoId: item ? item.videoId : null,
+      title: item ? item.title : '',
+      playing: !!(item && data.state.playing),
+      pos: data.state.pos,
+      at: data.state.at,
+      by: data.state.by
+    },
+    playlist: data.playlist.map(p => ({ id: p.id, videoId: p.videoId, title: p.title, by: p.by })),
+    index: data.index,
+    host,
     members,
     chat,
     serverTime: now,
-    storage: storageMode()
+    storage: storageMode(),
+    ...extra
   };
 }
 
@@ -115,16 +188,43 @@ function pushChat(data, item) {
   if (data.chat.length > MAX_CHAT) data.chat.splice(0, data.chat.length - MAX_CHAT);
 }
 
+function setCurrent(data, index, playing, pos, by) {
+  data.index = index;
+  data.state = { playing, pos: clampPos(pos), at: Date.now(), by };
+  data.v++;
+}
+
+// Looks up the title; also rejects videos whose owner disabled embedding.
+async function fetchVideoInfo(videoId) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const url = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + videoId)}`;
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (res.status === 401 || res.status === 403) return { error: 'Pemilik video melarang diputar di situs lain' };
+    if (res.status === 404 || res.status === 400) return { error: 'Video tidak ditemukan / privat' };
+    if (!res.ok) return { title: '' };
+    const j = await res.json();
+    return { title: cleanText(j.title, 120) };
+  } catch (e) {
+    return { title: '' }; // network hiccup: allow it anyway
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function fail(status, error) {
   return { status, body: { success: false, error } };
 }
+
+const HOST_ONLY = new Set(['load', 'play', 'pause', 'seek', 'next', 'prev', 'jump', 'remove', 'restore']);
 
 // handleWatch({ method, query, body }) -> { status, body }
 async function handleWatch({ method, query = {}, body = {} }) {
   if (method === 'GET') {
     const room = cleanRoom(query.room);
     if (!room) return fail(400, 'room wajib diisi');
-    const data = (await loadRoom(room)) || emptyRoom();
+    const data = await loadRoom(room);
     return { status: 200, body: snapshot(room, data, Number(query.since) || 0) };
   }
 
@@ -140,61 +240,157 @@ async function handleWatch({ method, query = {}, body = {} }) {
   const cid = cleanText(body.cid, 40);
   const name = cleanText(body.name, 24) || 'Tamu';
   const action = String(body.action || '');
+  const hostKey = cleanText(body.hostKey, 64);
+  const since = Number(body.since) || 0;
 
-  const data = (await loadRoom(room)) || emptyRoom();
-  const now = Date.now();
-  data.members = data.members || {};
-  data.chat = data.chat || [];
-
-  switch (action) {
-    case 'hello':
-      break;
-
-    case 'leave':
-      if (cid) delete data.members[cid];
-      break;
-
-    case 'load': {
-      const videoId = String(body.videoId || '');
-      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return fail(400, 'ID video YouTube tidak valid');
-      data.state = { videoId, playing: true, pos: clampPos(body.pos), at: now, by: name };
-      data.v++;
-      pushChat(data, { cid: '', name, text: `${name} memutar video baru 🎬`, sys: true });
-      break;
-    }
-
-    case 'play':
-    case 'pause':
-    case 'seek': {
-      if (!data.state || !data.state.videoId) return fail(400, 'Belum ada video yang diputar');
-      data.state.pos = clampPos(body.pos);
-      data.state.at = now;
-      if (action === 'play') data.state.playing = true;
-      if (action === 'pause') data.state.playing = false;
-      data.state.by = name;
-      data.v++;
-      break;
-    }
-
-    case 'chat': {
-      const text = cleanText(body.text, 300);
-      if (!text) return fail(400, 'Pesan kosong');
-      pushChat(data, { cid, name, text });
-      break;
-    }
-
-    default:
-      return fail(400, 'action tidak dikenal');
+  // Network work happens before the atomic section
+  let info = null;
+  if (action === 'load' || action === 'add') {
+    if (!validVideoId(body.videoId)) return fail(400, 'ID video YouTube tidak valid');
+    info = await fetchVideoInfo(body.videoId);
+    if (info.error) return fail(400, info.error);
   }
 
-  if (cid && action !== 'leave') data.members[cid] = { name, seen: now };
-  for (const [id, m] of Object.entries(data.members)) {
-    if (now - m.seen > MEMBER_PRUNE_MS) delete data.members[id];
-  }
-  data.updated = now;
-  await saveRoom(room, data);
+  let grantedKey = null;
 
-  return { status: 200, body: snapshot(room, data, Number(body.since) || 0) };
+  const { data, result } = await mutate(room, (d) => {
+    const now = Date.now();
+    grantedKey = null;
+    const isHost = !!(d.host && hostKey && hostKey === d.host.key);
+
+    if (HOST_ONLY.has(action) && !isHost) {
+      return { error: d.host ? `Hanya host (${d.host.name}) yang bisa mengatur video` : 'Hanya host yang bisa mengatur video', status: 403 };
+    }
+
+    if (isHost) {
+      d.host.seen = now;
+      d.host.cid = cid;
+      d.host.name = name;
+    } else if (action === 'hello' && (!d.host || now - d.host.seen > HOST_TIMEOUT_MS)) {
+      // First person in the room (or replacement for an absent host) becomes host
+      const previous = d.host ? d.host.name : null;
+      grantedKey = newId(16);
+      d.host = { key: grantedKey, cid, name, seen: now };
+      if (previous) pushChat(d, { cid: '', name, text: `👑 ${name} sekarang jadi host (host sebelumnya tidak aktif)`, sys: true });
+    }
+
+    const item = currentItem(d);
+
+    switch (action) {
+      case 'hello':
+        break;
+
+      case 'leave':
+        if (cid) delete d.members[cid];
+        break;
+
+      case 'chat': {
+        const text = cleanText(body.text, 300);
+        if (!text) return { error: 'Pesan kosong' };
+        pushChat(d, { cid, name, text });
+        break;
+      }
+
+      case 'add': {
+        if (d.playlist.length >= MAX_PLAYLIST) return { error: 'Antrean penuh (maks 50 video)' };
+        d.playlist.push({ id: newId(6), videoId: body.videoId, title: info.title, by: name });
+        pushChat(d, { cid: '', name, text: `${name} menambahkan ke antrean: ${info.title || body.videoId}`, sys: true });
+        if (!item) setCurrent(d, d.playlist.length - 1, isHost, 0, name);
+        else d.v++; // queue changed: clients must refresh their list
+        break;
+      }
+
+      case 'load': {
+        if (d.playlist.length >= MAX_PLAYLIST) return { error: 'Antrean penuh (maks 50 video)' };
+        const at = item ? d.index + 1 : d.playlist.length;
+        d.playlist.splice(at, 0, { id: newId(6), videoId: body.videoId, title: info.title, by: name });
+        setCurrent(d, at, true, body.pos, name);
+        pushChat(d, { cid: '', name, text: `${name} memutar: ${info.title || body.videoId} 🎬`, sys: true });
+        break;
+      }
+
+      case 'play':
+      case 'pause':
+      case 'seek': {
+        if (!item) return { error: 'Belum ada video yang diputar' };
+        d.state.pos = clampPos(body.pos);
+        d.state.at = now;
+        if (action === 'play') d.state.playing = true;
+        if (action === 'pause') d.state.playing = false;
+        d.state.by = name;
+        d.v++;
+        break;
+      }
+
+      case 'next':
+      case 'prev': {
+        const target = d.index + (action === 'next' ? 1 : -1);
+        if (target < 0) return { error: 'Ini video pertama' };
+        if (target >= d.playlist.length) {
+          if (body.auto && item) {
+            // Playlist finished: stop at the end of the last video
+            d.state = { playing: false, pos: clampPos(body.pos), at: now, by: name };
+            d.v++;
+            break;
+          }
+          return { error: 'Ini video terakhir di antrean' };
+        }
+        setCurrent(d, target, true, 0, name);
+        break;
+      }
+
+      case 'jump': {
+        const target = Number(body.index);
+        if (!Number.isInteger(target) || target < 0 || target >= d.playlist.length) return { error: 'Video tidak ada di antrean' };
+        setCurrent(d, target, true, 0, name);
+        break;
+      }
+
+      case 'remove': {
+        const i = d.playlist.findIndex(p => p.id === body.itemId);
+        if (i === -1) return { error: 'Video tidak ada di antrean' };
+        d.playlist.splice(i, 1);
+        if (i < d.index) {
+          d.index--;
+        } else if (i === d.index) {
+          const next = Math.min(i, d.playlist.length - 1);
+          setCurrent(d, next, next >= 0 && d.state.playing, 0, name);
+        }
+        d.v++;
+        break;
+      }
+
+      case 'restore': {
+        // Host comes back to an empty/expired room: rebuild from their browser's saved copy
+        if (d.playlist.length) return { error: 'Room masih punya antrean' };
+        const list = Array.isArray(body.playlist) ? body.playlist : [];
+        d.playlist = list
+          .filter(p => p && validVideoId(p.videoId))
+          .slice(0, MAX_PLAYLIST)
+          .map(p => ({ id: newId(6), videoId: p.videoId, title: cleanText(p.title, 120), by: cleanText(p.by, 24) || name }));
+        if (!d.playlist.length) return { error: 'Tidak ada yang bisa dipulihkan' };
+        const idx = Math.max(0, Math.min(Number(body.index) || 0, d.playlist.length - 1));
+        setCurrent(d, idx, !!body.playing, body.pos, name);
+        pushChat(d, { cid: '', name, text: `${name} melanjutkan tontonan terakhir ⏯`, sys: true });
+        break;
+      }
+
+      default:
+        return { error: 'action tidak dikenal' };
+    }
+
+    if (cid && action !== 'leave') d.members[cid] = { name, seen: now };
+    for (const [id, m] of Object.entries(d.members)) {
+      if (now - m.seen > MEMBER_PRUNE_MS) delete d.members[id];
+    }
+    return { isHost: isHost || !!grantedKey };
+  });
+
+  if (result.error) return fail(result.status || 400, result.error);
+
+  const extra = { isHost: result.isHost };
+  if (grantedKey) extra.hostKey = grantedKey;
+  return { status: 200, body: snapshot(room, data, since, extra) };
 }
 
 module.exports = { handleWatch, storageMode };

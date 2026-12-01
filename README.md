@@ -131,12 +131,14 @@ Jika hanya ingin mengirim link antarperangkat di jaringan WiFi rumah yang sama:
 
 Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube Bareng"** (atau langsung `/watch.html?room=KODE`).
 
-1. Isi nama & kode room (tanpa login), klik **Gabung & Nonton**.
-2. Tempel link YouTube &rarr; **Putar**. Semua orang di room yang sama ikut memutar.
-3. Play, pause & geser waktu otomatis tersinkron (cek tiap ±1 detik). Ada daftar penonton & obrolan.
-4. Tombol **🔗 Undang** menyalin link room untuk dikirim ke pasangan.
+1. Isi nama & kode room (tanpa login), klik **Gabung & Nonton**. Orang pertama yang masuk room otomatis jadi **host 👑**.
+2. **Host** mengatur play, pause, geser waktu, ⏮ prev & ⏭ next, memilih/menghapus video di antrean, dan **▶ Putar** langsung.
+3. **Member** ikut menonton, bisa **+ Antrean** dan chat. Kalau member menekan pause/geser sendiri, video kembali mengikuti host.
+4. Host refresh halaman: tetap jadi host (kunci host disimpan di localStorage) dan detik terakhir + antrean juga disimpan di localStorage, jadi kalau room di server hilang, tontonan dipulihkan dari detik terakhir.
+5. Kalau host tidak aktif lebih dari 90 detik, member berikutnya yang aktif otomatis jadi host.
+6. Tombol **🔗 Undang** menyalin link room untuk dikirim ke pasangan.
 
-> **Penting untuk Vercel:** sinkronisasi memakai HTTP polling ke `/api/watch`. Tanpa penyimpanan bersama, data room hanya ada di memori satu instance server, jadi kalau Vercel memakai lebih dari satu instance, room bisa tidak sinkron. Tambahkan integrasi **Upstash Redis** (gratis) di dashboard Vercel &rarr; Storage; env `UPSTASH_REDIS_REST_URL`/`KV_REST_API_URL` akan terbaca otomatis. Cek di `/api/health` &rarr; `watchStorage` harus `upstash`.
+> **Penyimpanan (Upstash Redis):** sinkronisasi memakai HTTP polling ke `/api/watch`, jadi data room harus disimpan di tempat bersama. Isi environment variable `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` di Vercel (Settings &rarr; Environment Variables), lalu redeploy. Untuk lokal, taruh keduanya di file `.env` (sudah di-ignore git). Cek di `/api/health` &rarr; `watchStorage` harus `upstash`. **Jangan commit token ke repo.**
 
 ---
 
