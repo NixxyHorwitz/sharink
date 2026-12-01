@@ -46,6 +46,7 @@
           <div class="player-frame">
             <div id="player"></div>
             <div class="sync-indicator" id="syncIndicator">⟳ Menyamakan…</div>
+            <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
             <div class="player-placeholder" id="placeholder">
               <span class="placeholder-emoji">📺</span>
               <p>Belum ada video. Tempel link YouTube di bawah untuk mulai nonton bareng.</p>
@@ -114,12 +115,34 @@
 
         <section class="card chat-card">
           <h2 class="card-title">💬 Obrolan</h2>
-          <div class="chat-list" id="chatList">
-            <div class="chat-empty">Belum ada pesan.</div>
+          <div class="chat-body">
+            <div class="chat-list" id="chatList" role="log" aria-live="polite">
+              <div class="chat-empty">
+                <span class="chat-empty-emoji">💬</span>
+                Belum ada pesan. Sapa dulu yuk!
+              </div>
+            </div>
+            <button type="button" class="new-msg-pill" id="newMsgPill" hidden>Pesan baru ↓</button>
+          </div>
+          <div class="typing-indicator" id="typingIndicator" aria-live="polite">
+            <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="typingText"></span>
+          </div>
+          <div class="react-bar" id="reactBar" aria-label="Kirim reaksi">
+            <button type="button" data-emoji="❤️" title="Reaksi ❤️">❤️</button>
+            <button type="button" data-emoji="😂" title="Reaksi 😂">😂</button>
+            <button type="button" data-emoji="😮" title="Reaksi 😮">😮</button>
+            <button type="button" data-emoji="😢" title="Reaksi 😢">😢</button>
+            <button type="button" data-emoji="👍" title="Reaksi 👍">👍</button>
+            <button type="button" data-emoji="🔥" title="Reaksi 🔥">🔥</button>
+            <button type="button" data-emoji="🎉" title="Reaksi 🎉">🎉</button>
+            <button type="button" data-emoji="😍" title="Reaksi 😍">😍</button>
           </div>
           <form class="chat-form" id="chatForm">
-            <input type="text" id="chatInput" maxlength="300" placeholder="Tulis pesan…" autocomplete="off">
-            <button type="submit" class="btn btn-primary">Kirim</button>
+            <input type="text" id="chatInput" maxlength="300" placeholder="Tulis pesan…" autocomplete="off" enterkeyhint="send">
+            <button type="submit" class="chat-send" id="chatSend" aria-label="Kirim pesan" disabled>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+            </button>
           </form>
         </section>
       </aside>

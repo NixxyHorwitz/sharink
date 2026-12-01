@@ -54,7 +54,16 @@
   let localIntentUntil = 0;   // host: don't apply room state while a local action settles
   let lastTick = null;
   let lastChatT = 0;
-  let chatHasItems = false;
+  let chatPrimed = false;     // first batch (history) renders without animation
+  let lastGroup = null;       // last rendered chat row, for grouping consecutive messages
+  const pendingMsgs = new Map(); // mid -> row element shown before the server confirmed it
+  let lastChatActivity = 0;
+  let typingSentAt = 0;
+  let unread = 0;
+  const baseTitle = document.title;
+  let lastReactT = 0;
+  let reactsPrimed = false;
+  let lastReactSent = 0;
   let pollBusy = false;
   let autoplayTimer = null;
   let syncTimer = null;
@@ -150,12 +159,12 @@
     const t0 = Date.now();
     let res;
     if (method === 'GET') {
-      res = await fetch(`${API}?room=${encodeURIComponent(room)}&since=${lastChatT}&_=${t0}`, { cache: 'no-store' });
+      res = await fetch(`${API}?room=${encodeURIComponent(room)}&since=${lastChatT}&rsince=${lastReactT}&_=${t0}`, { cache: 'no-store' });
     } else {
       res = await fetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ room, cid, secret, name, hostKey, since: lastChatT, ...payload })
+        body: JSON.stringify({ room, cid, secret, name, hostKey, since: lastChatT, rsince: lastReactT, ...payload })
       });
     }
     const t1 = Date.now();
@@ -223,6 +232,8 @@
     setStatus(true, data.members.length > 1 ? `${data.members.length} orang nonton` : 'Terhubung');
     renderMembers(data.members);
     renderChat(data.chat);
+    renderTyping(data.typing);
+    renderReacts(data.reacts);
 
     if (data.storage === 'memory' && !warnedStorage && location.hostname.endsWith('vercel.app')) {
       warnedStorage = true;
@@ -554,34 +565,264 @@
     if (ok) dropHost(`👑 Host diserahkan ke ${member.name}`, true);
   }
 
-  function renderChat(items) {
-    if (!items || !items.length) return;
-    const list = $('chatList');
-    const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-    if (!chatHasItems) { list.textContent = ''; chatHasItems = true; }
+  // ---------- Chat ----------
+  const GROUP_MS = 2 * 60 * 1000;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    items.forEach((c) => {
+  function colorFor(str) {
+    let h = 0;
+    for (const ch of String(str)) h = (h * 31 + ch.codePointAt(0)) % 360;
+    return `hsl(${h}, 70%, 52%)`;
+  }
+
+  function initialOf(str) {
+    const first = Array.from(String(str).trim())[0] || '?';
+    return first.toUpperCase();
+  }
+
+  function clock(t) {
+    const d = new Date(t);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function isEmojiOnly(text) {
+    const compact = text.replace(/\s/g, '');
+    return compact.length > 0 &&
+      Array.from(compact).length <= 8 &&
+      /^[\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}]+$/u.test(compact);
+  }
+
+  // Text with clickable links, built from text nodes only (no HTML injection possible)
+  function appendRichText(el, text) {
+    const parts = text.split(/(https?:\/\/[^\s<>"']+)/g);
+    parts.forEach((part, i) => {
+      if (!part) return;
+      if (i % 2 === 1) {
+        const a = document.createElement('a');
+        a.href = part;
+        a.textContent = part;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        el.appendChild(a);
+      } else {
+        el.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  function chatNearBottom() {
+    const list = $('chatList');
+    return list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  }
+
+  function scrollChatToBottom(smooth) {
+    const list = $('chatList');
+    list.scrollTo({ top: list.scrollHeight, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+    $('newMsgPill').hidden = true;
+  }
+
+  function clearChatEmpty() {
+    const empty = $('chatList').querySelector('.chat-empty');
+    if (empty) empty.remove();
+  }
+
+  function setMsgState(el, state) {
+    el.classList.remove('pending', 'failed');
+    if (state !== 'sent') el.classList.add(state);
+    const st = el.querySelector('.chat-status');
+    if (st) st.textContent = state === 'pending' ? '🕓' : state === 'failed' ? '⚠️ Gagal · ketuk untuk kirim ulang' : '✓';
+  }
+
+  function buildMessage(c, { mine, animate }) {
+    const grouped = !!(lastGroup && lastGroup.cid === c.cid && !lastGroup.sys && c.t - lastGroup.t < GROUP_MS);
+    const row = document.createElement('div');
+    row.className = 'chat-row' + (mine ? ' mine' : '') + (grouped ? ' grouped' : '') + (animate ? ' enter' : '');
+
+    if (!mine) {
+      const av = document.createElement('span');
+      av.className = 'chat-avatar';
+      av.textContent = initialOf(c.name);
+      av.style.background = colorFor(c.name);
+      av.setAttribute('aria-hidden', 'true');
+      row.appendChild(av);
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble' + (isEmojiOnly(c.text) ? ' emoji-only' : '');
+    if (!mine && !grouped) {
+      const n = document.createElement('span');
+      n.className = 'chat-name';
+      n.textContent = c.name;
+      n.style.color = colorFor(c.name);
+      bubble.appendChild(n);
+    }
+    const text = document.createElement('span');
+    text.className = 'chat-text';
+    appendRichText(text, c.text);
+    bubble.appendChild(text);
+
+    const meta = document.createElement('span');
+    meta.className = 'chat-meta';
+    const time = document.createElement('time');
+    time.textContent = clock(c.t);
+    meta.appendChild(time);
+    if (mine) {
+      const st = document.createElement('span');
+      st.className = 'chat-status';
+      st.textContent = '✓';
+      meta.appendChild(st);
+    }
+    bubble.appendChild(meta);
+    row.appendChild(bubble);
+
+    lastGroup = { cid: c.cid, t: c.t, sys: false };
+    return row;
+  }
+
+  function buildSystem(c, animate) {
+    const el = document.createElement('div');
+    el.className = 'chat-sys' + (animate ? ' enter' : '');
+    el.textContent = c.text;
+    lastGroup = { cid: '', t: c.t, sys: true };
+    return el;
+  }
+
+  function renderChat(items) {
+    const list = $('chatList');
+    const animate = chatPrimed;
+    const stick = chatNearBottom();
+    let added = 0;
+    let addedMine = false;
+    let incoming = 0;
+
+    (items || []).forEach((c) => {
       if (c.t <= lastChatT) return;
       lastChatT = c.t;
-      const el = document.createElement('div');
-      if (c.sys) {
-        el.className = 'chat-sys';
-        el.textContent = c.text;
-      } else {
-        const mine = c.cid === cid;
-        el.className = 'chat-msg' + (mine ? ' mine' : '');
-        if (!mine) {
-          const n = document.createElement('span');
-          n.className = 'chat-name';
-          n.textContent = c.name;
-          el.appendChild(n);
-        }
-        el.appendChild(document.createTextNode(c.text));
+
+      // Our own message coming back from the server: just mark it delivered
+      if (!c.sys && c.mid && pendingMsgs.has(c.mid)) {
+        const el = pendingMsgs.get(c.mid);
+        pendingMsgs.delete(c.mid);
+        setMsgState(el, 'sent');
+        return;
       }
-      list.appendChild(el);
+
+      clearChatEmpty();
+      const mine = !c.sys && c.cid === cid;
+      list.appendChild(c.sys ? buildSystem(c, animate) : buildMessage(c, { mine, animate }));
+      added++;
+      if (mine) addedMine = true;
+      else if (!c.sys) incoming++;
     });
 
-    if (nearBottom) list.scrollTop = list.scrollHeight;
+    if (added) {
+      lastChatActivity = Date.now();
+      if (!animate || stick || addedMine) scrollChatToBottom(animate);
+      else $('newMsgPill').hidden = false;
+      if (incoming && animate && document.visibilityState !== 'visible') {
+        unread += incoming;
+        document.title = `(${unread}) ${baseTitle}`;
+      }
+    }
+    chatPrimed = true;
+  }
+
+  async function sendChatMessage(text, existing) {
+    const mid = existing ? existing.dataset.mid : 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    let row = existing;
+    if (!row) {
+      clearChatEmpty();
+      row = buildMessage({ cid, name, text, t: Date.now() }, { mine: true, animate: true });
+      row.dataset.mid = mid;
+      row.dataset.text = text;
+      $('chatList').appendChild(row);
+      scrollChatToBottom(true);
+    }
+    setMsgState(row, 'pending');
+    pendingMsgs.set(mid, row);
+    lastChatActivity = Date.now();
+    typingSentAt = 0;
+    try {
+      handleSnapshot(await api('POST', { action: 'chat', text, mid }));
+      if (pendingMsgs.get(mid) === row) { pendingMsgs.delete(mid); setMsgState(row, 'sent'); }
+    } catch (e) {
+      pendingMsgs.delete(mid);
+      setMsgState(row, 'failed');
+    }
+  }
+
+  function renderTyping(list) {
+    const others = (list || []).filter(t => t.cid !== cid);
+    const box = $('typingIndicator');
+    if (!others.length) {
+      box.classList.remove('show');
+      return;
+    }
+    lastChatActivity = Date.now();
+    const names = others.map(t => t.name);
+    $('typingText').textContent = names.length === 1
+      ? `${names[0]} sedang mengetik`
+      : names.length === 2 ? `${names[0]} & ${names[1]} sedang mengetik` : 'Beberapa orang sedang mengetik';
+    box.classList.add('show');
+  }
+
+  function notifyTyping() {
+    if (!room || !$('chatInput').value.trim()) return;
+    if (Date.now() - typingSentAt < 2500) return;
+    typingSentAt = Date.now();
+    api('POST', { action: 'typing' }).then(handleSnapshot).catch(() => { /* not important */ });
+  }
+
+  // ---------- Floating reactions ----------
+  function spawnReaction(emoji, who) {
+    const layer = $('reactionLayer');
+    if (!layer || layer.childElementCount > 24) return;
+    const el = document.createElement('span');
+    el.className = 'float-emoji';
+    el.style.left = (8 + Math.random() * 84) + '%';
+    el.style.setProperty('--drift', Math.round(Math.random() * 80 - 40) + 'px');
+    el.style.setProperty('--dur', (2.4 + Math.random() * 0.9).toFixed(2) + 's');
+    el.style.setProperty('--size', Math.round(28 + Math.random() * 14) + 'px');
+    const e = document.createElement('span');
+    e.className = 'float-emoji-icon';
+    e.textContent = emoji;
+    el.appendChild(e);
+    if (who) {
+      const n = document.createElement('span');
+      n.className = 'float-emoji-name';
+      n.textContent = who;
+      el.appendChild(n);
+    }
+    el.addEventListener('animationend', () => el.remove());
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 4000); // safety net if animations are off
+  }
+
+  function renderReacts(list) {
+    if (!reactsPrimed) {
+      // Don't replay old reactions when joining
+      (list || []).forEach(r => { lastReactT = Math.max(lastReactT, r.t); });
+      reactsPrimed = true;
+      return;
+    }
+    (list || []).forEach((r) => {
+      if (r.t <= lastReactT) return;
+      lastReactT = r.t;
+      if (r.cid !== cid) spawnReaction(r.emoji, r.name);
+    });
+  }
+
+  function sendReaction(emoji, btn) {
+    const now = Date.now();
+    if (now - lastReactSent < 180) return;
+    lastReactSent = now;
+    spawnReaction(emoji, '');
+    if (btn) {
+      btn.classList.remove('pop');
+      void btn.offsetWidth; // restart the animation
+      btn.classList.add('pop');
+    }
+    api('POST', { action: 'react', emoji }).then(handleSnapshot).catch(() => toast('⚠️ Reaksi gagal terkirim'));
   }
 
   function renderControls() {
@@ -694,7 +935,12 @@
     loadYouTubeApi();
     maybeRestore(first);
 
-    setInterval(poll, POLL_MS);
+    // Poll faster while people are chatting, normal speed otherwise
+    const pollLoop = async () => {
+      await poll();
+      setTimeout(pollLoop, Date.now() - lastChatActivity < 15000 ? 600 : POLL_MS);
+    };
+    pollLoop();
     setInterval(() => send('hello'), HELLO_MS);
     setInterval(detectLocalSeek, TICK_MS);
     setInterval(saveLocal, SAVE_MS);
@@ -761,13 +1007,34 @@
     $('btnPrev').addEventListener('click', () => { if (isHost) send('prev'); });
     $('btnNext').addEventListener('click', () => { if (isHost) send('next'); });
 
-    $('chatForm').addEventListener('submit', async (e) => {
+    const chatInput = $('chatInput');
+    $('chatForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const text = $('chatInput').value.trim();
-      if (!text) return;
-      $('chatInput').value = '';
-      const ok = await send('chat', { text });
-      if (!ok) $('chatInput').value = text;
+      const text = chatInput.value.trim();
+      if (!text || !room) return;
+      chatInput.value = '';
+      $('chatSend').disabled = true;
+      chatInput.focus();
+      sendChatMessage(text);
+    });
+    chatInput.addEventListener('input', () => {
+      $('chatSend').disabled = !chatInput.value.trim();
+      notifyTyping();
+    });
+
+    // Tap a failed message to send it again (same id, so the server never doubles it)
+    $('chatList').addEventListener('click', (e) => {
+      const row = e.target.closest('.chat-row.failed');
+      if (row && row.dataset.mid) sendChatMessage(row.dataset.text, row);
+    });
+    $('chatList').addEventListener('scroll', () => {
+      if (chatNearBottom()) $('newMsgPill').hidden = true;
+    }, { passive: true });
+    $('newMsgPill').addEventListener('click', () => scrollChatToBottom(true));
+
+    $('reactBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-emoji]');
+      if (btn && room) sendReaction(btn.dataset.emoji, btn);
     });
 
     $('tapOverlay').addEventListener('click', () => {
@@ -796,8 +1063,13 @@
 
     // Catch up immediately when coming back to the tab
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') poll();
-      else saveLocal();
+      if (document.visibilityState === 'visible') {
+        unread = 0;
+        document.title = baseTitle;
+        poll();
+      } else {
+        saveLocal();
+      }
     });
 
     // Coming back via a room link with a known name (e.g. a refresh): rejoin straight away

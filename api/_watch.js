@@ -12,6 +12,9 @@ const MEMBER_ACTIVE_MS = 20000;     // member counts as online if seen in last 2
 const MEMBER_PRUNE_MS = 60000;
 const HOST_TIMEOUT_MS = 90000;      // host role can be taken over after 90s of absence
 const MAX_CHAT = 60;
+const MAX_REACTS = 30;
+const TYPING_MS = 4500;              // "sedang mengetik" stays this long after the last keystroke ping
+const REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🔥', '🎉', '😍'];
 const MAX_PLAYLIST = 50;
 const MAX_POS = 12 * 60 * 60;
 
@@ -150,7 +153,7 @@ function currentItem(data) {
   return data.index >= 0 && data.index < data.playlist.length ? data.playlist[data.index] : null;
 }
 
-function snapshot(room, data, since, extra = {}) {
+function snapshot(room, data, since, extra = {}, rsince = 0) {
   const now = Date.now();
   const exists = !!data;
   data = data || emptyRoom();
@@ -158,7 +161,11 @@ function snapshot(room, data, since, extra = {}) {
   const members = Object.entries(data.members || {})
     .filter(([, m]) => now - m.seen < MEMBER_ACTIVE_MS)
     .map(([cid, m]) => ({ cid, name: m.name }));
+  const typing = Object.entries(data.members || {})
+    .filter(([, m]) => m.typing && now - m.typing < TYPING_MS)
+    .map(([cid, m]) => ({ cid, name: m.name }));
   const chat = (data.chat || []).filter(c => c.t > since);
+  const reacts = (data.reacts || []).filter(r => r.t > rsince);
   const host = data.host
     ? { cid: data.host.cid, name: data.host.name, online: now - data.host.seen < MEMBER_ACTIVE_MS }
     : null;
@@ -182,7 +189,9 @@ function snapshot(room, data, since, extra = {}) {
     index: data.index,
     host,
     members,
+    typing,
     chat,
+    reacts,
     serverTime: now,
     storage: storageMode(),
     ...extra
@@ -233,7 +242,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
     const room = cleanRoom(query.room);
     if (!room) return fail(400, 'room wajib diisi');
     const data = await loadRoom(room);
-    return { status: 200, body: snapshot(room, data, Number(query.since) || 0) };
+    return { status: 200, body: snapshot(room, data, Number(query.since) || 0, {}, Number(query.rsince) || 0) };
   }
 
   if (method !== 'POST') return fail(405, 'Method not allowed');
@@ -251,6 +260,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
   const hostKey = cleanText(body.hostKey, 64);
   const secHash = hashSecret(cleanText(body.secret, 80));
   const since = Number(body.since) || 0;
+  const rsince = Number(body.rsince) || 0;
 
   // Network work happens before the atomic section
   let info = null;
@@ -313,7 +323,24 @@ async function handleWatch({ method, query = {}, body = {} }) {
       case 'chat': {
         const text = cleanText(body.text, 300);
         if (!text) return { error: 'Pesan kosong' };
-        pushChat(d, { cid, name, text });
+        const mid = cleanText(body.mid, 24);
+        // A retried send must not post the same message twice
+        if (mid && d.chat.some(c => c.mid === mid && c.cid === cid)) break;
+        pushChat(d, { cid, name, text, mid });
+        if (d.members[cid]) d.members[cid].typing = 0;
+        break;
+      }
+
+      case 'typing':
+        break; // handled below with the member record
+
+      case 'react': {
+        const emoji = String(body.emoji || '');
+        if (!REACTIONS.includes(emoji)) return { error: 'Reaksi tidak dikenal' };
+        d.reacts = d.reacts || [];
+        const last = d.reacts.length ? d.reacts[d.reacts.length - 1].t : 0;
+        d.reacts.push({ t: Math.max(now, last + 1), cid, name, emoji });
+        if (d.reacts.length > MAX_REACTS) d.reacts.splice(0, d.reacts.length - MAX_REACTS);
         break;
       }
 
@@ -419,7 +446,15 @@ async function handleWatch({ method, query = {}, body = {} }) {
         return { error: 'action tidak dikenal' };
     }
 
-    if (cid && action !== 'leave') d.members[cid] = { name, seen: now, sec: secHash || (known && known.sec) || '' };
+    if (cid && action !== 'leave') {
+      const prevTyping = known && action !== 'chat' ? known.typing || 0 : 0;
+      d.members[cid] = {
+        name,
+        seen: now,
+        sec: secHash || (known && known.sec) || '',
+        typing: action === 'typing' ? now : prevTyping
+      };
+    }
     for (const [id, m] of Object.entries(d.members)) {
       if (now - m.seen > MEMBER_PRUNE_MS) delete d.members[id];
     }
@@ -430,7 +465,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
 
   const extra = { isHost: result.isHost };
   if (grantedKey) extra.hostKey = grantedKey;
-  return { status: 200, body: snapshot(room, data, since, extra) };
+  return { status: 200, body: snapshot(room, data, since, extra, rsince) };
 }
 
 module.exports = { handleWatch, storageMode };
