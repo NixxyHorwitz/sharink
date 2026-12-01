@@ -2,9 +2,16 @@
   "version": 2,
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/watch",
+      "destination": "/watch.html"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     }
   ]
 }
-
