@@ -185,9 +185,11 @@ const server = http.createServer((req, res) => {
   }
 
   // Serve static files from ./public
-  let staticPath = pathname === '/' ? 'index.html' : pathname;
-  if (pathname === '/watch' || pathname === '/watch/') staticPath = 'watch.html';
-  let filePath = path.join(__dirname, 'public', staticPath);
+  // Keep these path.join calls literal: Vercel traces them to bundle public/ with this function.
+  let filePath = path.join(__dirname, 'public', pathname === '/' ? 'index.html' : pathname);
+  if (pathname === '/watch' || pathname === '/watch/') {
+    filePath = path.join(__dirname, 'public', 'watch.html');
+  }
   
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {
