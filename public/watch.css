@@ -1,12 +1,24 @@
-/* watch.css - Nonton YouTube Bareng (builds on style.css variables) */
+/* watch.css - Nonton YouTube Bareng (builds on style.css variables)
+   Layouts:
+   - phone portrait  (< 640px)            : one column  -> video, input+queue, room+chat
+   - phone landscape (short & wide)       : video left (sized to screen height), room+chat right
+   - tablet          (640px - 1023px)     : video full width, then queue | chat side by side
+   - laptop/desktop  (>= 1024px)          : video + queue left, sticky room+chat column right
+   - large screens   (>= 1600px)          : wider container                                   */
 
 .watch-body {
   align-items: flex-start;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  --player-reserve: 150px; /* vertical space kept for header + controls below the video */
 }
 
 .watch-container {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1360px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -16,10 +28,11 @@
   display: none !important;
 }
 
+/* ---------- Header ---------- */
 .watch-header {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   flex-wrap: wrap;
 }
 
@@ -28,29 +41,47 @@
   font-weight: 600;
   font-size: 14px;
   text-decoration: none;
+  padding: 8px 10px;
+  margin: -8px 0 -8px -10px;
+  border-radius: 8px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .back-link:hover {
-  text-decoration: underline;
+  background: #ffe4e6;
 }
 
 .watch-title {
-  font-size: 20px;
+  font-size: clamp(17px, 2.2vw, 22px);
   font-weight: 800;
   flex: 1;
   min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .watch-header .status-pill {
   background: #fff;
   color: var(--text-muted);
   border: 1px solid var(--border);
+  white-space: nowrap;
 }
 
+.watch-header .status-pill.connected {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+/* ---------- Join ---------- */
 .join-card {
   width: 100%;
   max-width: 460px;
-  margin: 24px auto 0;
+  margin: clamp(8px, 6vh, 64px) auto 0;
 }
 
 .join-desc {
@@ -74,14 +105,28 @@
   background: #ffe4e6;
 }
 
+.watch-body .btn {
+  min-height: 42px;
+}
+
+/* ---------- Layout grid ---------- */
 .watch-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "main"
+    "extra"
+    "side";
   gap: 16px;
   align-items: start;
 }
 
+.watch-main { grid-area: main; }
+.watch-extra { grid-area: extra; }
+.watch-side { grid-area: side; }
+
 .watch-main,
+.watch-extra,
 .watch-side {
   display: flex;
   flex-direction: column;
@@ -89,7 +134,14 @@
   min-width: 0;
 }
 
+/* ---------- Player ---------- */
 .player-card {
+  width: 100%;
+  /* never taller than the screen: width limited by available height */
+  max-width: calc((100vh - var(--player-reserve)) * 16 / 9);
+  max-width: calc((100svh - var(--player-reserve)) * 16 / 9);
+  min-width: min(100%, 280px);
+  margin-inline: auto;
   border-radius: var(--radius);
   overflow: hidden;
   background: #0f0a0c;
@@ -119,15 +171,15 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 24px;
+  padding: 16px;
   text-align: center;
   color: #fecdd3;
-  font-size: 14px;
+  font-size: clamp(12px, 1.6vw, 15px);
   background: radial-gradient(circle at 50% 40%, #4c0519 0%, #0f0a0c 75%);
 }
 
 .placeholder-emoji {
-  font-size: 40px;
+  font-size: clamp(28px, 5vw, 44px);
 }
 
 .tap-overlay {
@@ -159,18 +211,27 @@
   box-shadow: 0 6px 20px rgba(244, 63, 94, 0.5);
 }
 
-.load-card .input-group input {
-  min-width: 0;
+.sync-indicator {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(15, 10, 12, 0.6);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
-.load-card .input-group {
-  flex-wrap: wrap;
+.sync-indicator.show {
+  opacity: 1;
 }
 
-.load-card .input-group input {
-  flex: 1 1 220px;
-}
-
+/* ---------- Now playing + host controls ---------- */
 .now-row {
   display: flex;
   align-items: center;
@@ -200,13 +261,14 @@
 
 .host-controls {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .ctrl-btn {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid var(--border);
   background: #fff1f2;
@@ -217,6 +279,7 @@
   align-items: center;
   justify-content: center;
   transition: background 0.15s, transform 0.1s;
+  touch-action: manipulation;
 }
 
 .ctrl-btn:hover:not(:disabled) {
@@ -228,8 +291,8 @@
 }
 
 .ctrl-btn.ctrl-main {
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
@@ -255,6 +318,21 @@
   display: none;
 }
 
+/* ---------- Load form ---------- */
+.load-card .input-group {
+  flex-wrap: wrap;
+}
+
+.load-card .input-group input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.load-card .input-group .btn {
+  flex: 0 0 auto;
+}
+
+/* ---------- Queue ---------- */
 .queue-count {
   font-size: 12px;
   color: var(--text-muted);
@@ -265,8 +343,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 300px;
+  max-height: 320px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .queue-empty {
@@ -299,7 +378,7 @@
 }
 
 .queue-thumb {
-  width: 72px;
+  width: clamp(64px, 18%, 96px);
   aspect-ratio: 16 / 9;
   border-radius: 6px;
   object-fit: cover;
@@ -328,13 +407,15 @@
 }
 
 .queue-remove {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
   border: 0;
   background: transparent;
   color: var(--text-muted);
   font-size: 16px;
   cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .queue-remove:hover {
@@ -342,35 +423,16 @@
   background: #ffe4e6;
 }
 
-.member-chip .crown {
-  margin-left: -2px;
-}
-
-.sync-indicator {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 3;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: rgba(15, 10, 12, 0.6);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.sync-indicator.show {
-  opacity: 1;
-}
-
+/* ---------- Room + members ---------- */
 .room-row {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   gap: 8px;
+}
+
+.room-row > div:first-child {
+  min-width: 0;
 }
 
 .room-code {
@@ -388,7 +450,7 @@
 }
 
 .room-actions .btn {
-  padding: 8px 10px;
+  padding: 8px 12px;
 }
 
 .members {
@@ -402,24 +464,62 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  min-height: 32px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: #fff1f2;
   border: 1px solid var(--border);
+  font: inherit;
   font-size: 13px;
   font-weight: 600;
+  color: var(--text-main);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .member-chip::before {
   content: "";
   width: 7px;
   height: 7px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: var(--success);
 }
 
 .member-chip.me {
   background: #ffe4e6;
+}
+
+.member-chip.transferable {
+  cursor: pointer;
+  min-height: 40px;
+  border-style: dashed;
+  border-color: #fda4af;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.member-chip.transferable:hover,
+.member-chip.transferable:focus-visible {
+  background: #ffe4e6;
+  border-color: var(--primary);
+  border-style: solid;
+  outline: none;
+}
+
+.chip-action {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary-hover);
+  background: #fff;
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.members-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .storage-warning {
@@ -432,14 +532,17 @@
   padding: 8px 10px;
 }
 
+/* ---------- Chat ---------- */
 .chat-card {
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
 .chat-list {
-  height: 320px;
+  height: 300px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -496,10 +599,11 @@
   min-width: 0;
 }
 
+/* ---------- Toast ---------- */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px));
   transform: translateX(-50%) translateY(20px);
   background: #1e293b;
   color: #fff;
@@ -510,6 +614,9 @@
   pointer-events: none;
   transition: opacity 0.2s, transform 0.2s;
   max-width: calc(100% - 32px);
+  width: max-content;
+  text-align: center;
+  z-index: 20;
 }
 
 .toast.show {
@@ -517,22 +624,204 @@
   transform: translateX(-50%) translateY(0);
 }
 
-@media (max-width: 860px) {
-  .watch-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .chat-list {
-    height: 260px;
+/* ---------- Touch devices: bigger targets, no iOS zoom on focus ---------- */
+@media (pointer: coarse), (max-width: 768px) {
+  .watch-body input[type="text"],
+  .watch-body input[type="url"] {
+    font-size: 16px;
   }
 }
 
-/* Entry button on the main page */
+/* ---------- Small phones ---------- */
+@media (max-width: 400px) {
+  .watch-body {
+    --player-reserve: 120px;
+  }
+
+  .watch-container,
+  .watch-grid,
+  .watch-main,
+  .watch-extra,
+  .watch-side {
+    gap: 12px;
+  }
+
+  .watch-body .card {
+    padding: 12px;
+  }
+
+  .back-text,
+  .title-long {
+    display: none;
+  }
+
+  .ctrl-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .ctrl-btn.ctrl-main {
+    width: 46px;
+    height: 46px;
+  }
+
+  .host-controls {
+    gap: 6px;
+  }
+
+  .load-card .input-group .btn {
+    flex: 1 1 0;
+  }
+
+  .chat-list {
+    height: 240px;
+  }
+}
+
+/* ---------- Tablet ---------- */
+@media (min-width: 640px) and (max-width: 1023px) and (min-height: 541px) {
+  .watch-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "main main"
+      "extra side";
+  }
+
+  .chat-list {
+    height: 320px;
+  }
+}
+
+/* ---------- Laptop / desktop ---------- */
+@media (min-width: 1024px) and (min-height: 541px) {
+  .watch-body {
+    --player-reserve: 200px;
+  }
+
+  .watch-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 420px);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "main side"
+      "extra side";
+  }
+
+  .watch-side {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100svh - 32px);
+  }
+
+  .watch-side .chat-card {
+    flex: 1 1 auto;
+    min-height: 260px;
+  }
+
+  .chat-list {
+    flex: 1 1 auto;
+    height: 60vh;
+    min-height: 0;
+  }
+}
+
+/* ---------- Large screens ---------- */
+@media (min-width: 1600px) {
+  .watch-container {
+    max-width: 1680px;
+  }
+
+  .now-title {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 2200px) {
+  .watch-container {
+    max-width: 2100px;
+  }
+
+  .watch-grid {
+    grid-template-columns: minmax(0, 1fr) 480px;
+  }
+}
+
+/* ---------- Phone landscape (short screens) ---------- */
+@media (orientation: landscape) and (max-height: 540px) {
+  .watch-body {
+    --player-reserve: 24px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .watch-container {
+    gap: 8px;
+  }
+
+  .watch-header {
+    gap: 8px;
+  }
+
+  .watch-title {
+    font-size: 16px;
+  }
+
+  .back-text,
+  .title-long {
+    display: none;
+  }
+
+  .watch-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 34%);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "main side"
+      "extra side";
+    gap: 10px;
+  }
+
+  .watch-main,
+  .watch-extra,
+  .watch-side {
+    gap: 10px;
+  }
+
+  .watch-side {
+    position: sticky;
+    top: 8px;
+    align-self: start;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100svh - 16px);
+  }
+
+  .watch-side .chat-card {
+    flex: 1 1 auto;
+    min-height: 180px;
+  }
+
+  .chat-list {
+    flex: 1 1 auto;
+    height: 50vh;
+    min-height: 0;
+  }
+
+  .watch-body .card {
+    padding: 10px 12px;
+  }
+
+  .join-card {
+    margin-top: 4px;
+  }
+}
+
+/* ---------- Entry button on the main page ---------- */
 .watch-cta {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
+  min-height: 64px;
   border-radius: var(--radius);
   text-decoration: none;
   color: #fff;
@@ -554,6 +843,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
 }
 
 .watch-cta-text strong {

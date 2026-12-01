@@ -21,6 +21,15 @@
     cid = 'w_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     try { sessionStorage.setItem('sharink_watch_cid', cid); } catch (e) { /* ignore */ }
   }
+  // Private per-tab secret (never shown to others) that backs up our cid
+  let secret = '';
+  try { secret = sessionStorage.getItem('sharink_watch_secret') || ''; } catch (e) { /* ignore */ }
+  if (!secret) {
+    const buf = new Uint8Array(16);
+    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach((_, i) => { buf[i] = Math.random() * 256; });
+    secret = [...buf].map(b => b.toString(16).padStart(2, '0')).join('');
+    try { sessionStorage.setItem('sharink_watch_secret', secret); } catch (e) { /* ignore */ }
+  }
 
   // ---------- State ----------
   let name = '';
@@ -53,6 +62,9 @@
   let lastMemberNag = 0;
   let restoreTried = false;
   let restorePending = false;
+  let lastRev = -1;
+  let claimingHost = false;
+  let lastMembers = [];
 
   // ---------- Helpers ----------
   const serverNow = () => Date.now() + clockOffset;
@@ -143,7 +155,7 @@
       res = await fetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ room, cid, name, hostKey, since: lastChatT, ...payload })
+        body: JSON.stringify({ room, cid, secret, name, hostKey, since: lastChatT, ...payload })
       });
     }
     const t1 = Date.now();
@@ -167,21 +179,46 @@
     document.body.classList.toggle('is-member', !isHost);
     renderControls();
     renderQueue();
+    renderMembers();
+  }
+
+  // forgetKey: the server confirmed our key is no longer valid, so remove the saved copy too.
+  // (Without it, e.g. another tab of ours took over, the saved key stays for the next refresh.)
+  function dropHost(message, forgetKey) {
+    if (forgetKey && hostKey && store.get(hostKeyStorage(), '') === hostKey) store.del(hostKeyStorage());
+    hostKey = '';
+    if (isHost && message) toast(message);
+    setHost(false);
   }
 
   function handleSnapshot(data) {
     if (!data || data.room !== room) return;
 
+    // A host key must never be lost, even if this response turns out to be stale
     if (data.hostKey) {
       hostKey = data.hostKey;
       store.set(hostKeyStorage(), hostKey);
+      setHost(true);
       toast('👑 Kamu host room ini. Kamu yang atur play, pause, prev & next.');
     }
-    if (typeof data.isHost === 'boolean') {
-      if (!data.isHost && isHost) toast('Kamu bukan host lagi');
-      setHost(data.isHost);
-    }
+
+    // Responses can arrive out of order: never let an older room state win
+    if (data.exists && data.epoch === epoch && data.rev < lastRev) return;
+    if (data.exists) lastRev = data.epoch === epoch ? Math.max(lastRev, data.rev) : data.rev;
+
     hostInfo = data.host;
+    if (typeof data.isHost === 'boolean') {
+      if (data.isHost) setHost(true);
+      else if (isHost) dropHost(hostInfo ? `👑 Host sekarang ${hostInfo.name}` : 'Kamu bukan host lagi', true);
+    } else if (data.exists && hostInfo) {
+      // Polls don't say who we are, but they do say who the host is
+      if (isHost && hostInfo.cid !== cid) dropHost(`👑 Host sekarang ${hostInfo.name}`, false);
+      else if (!isHost && hostInfo.cid === cid && !claimingHost) {
+        // The host handed the room to us: pick up the key right away
+        claimingHost = true;
+        send('hello').finally(() => { claimingHost = false; });
+      }
+    }
 
     setStatus(true, data.members.length > 1 ? `${data.members.length} orang nonton` : 'Terhubung');
     renderMembers(data.members);
@@ -479,18 +516,42 @@
 
   // ---------- Rendering ----------
   function renderMembers(members) {
+    if (members) lastMembers = members;
+    const hostCid = hostInfo && hostInfo.cid;
+    // Only rebuild when something visible changed, so taps on a chip are never lost mid-render
+    const signature = JSON.stringify([lastMembers.map(m => m.cid + ':' + m.name), hostCid, isHost]);
+    if (signature === renderMembers._sig) return;
+    renderMembers._sig = signature;
     const box = $('membersList');
     box.textContent = '';
-    const hostCid = hostInfo && hostInfo.cid;
-    members
+    lastMembers
       .slice()
       .sort((a, b) => (a.cid === hostCid ? -1 : b.cid === hostCid ? 1 : a.cid === cid ? -1 : b.cid === cid ? 1 : a.name.localeCompare(b.name)))
       .forEach((m) => {
-        const chip = document.createElement('span');
-        chip.className = 'member-chip' + (m.cid === cid ? ' me' : '');
-        chip.textContent = (m.cid === hostCid ? '👑 ' : '') + m.name + (m.cid === cid ? ' (kamu)' : '');
+        const label = (m.cid === hostCid ? '👑 ' : '') + m.name + (m.cid === cid ? ' (kamu)' : '');
+        const canTransfer = isHost && m.cid !== cid && m.cid !== hostCid;
+        const chip = document.createElement(canTransfer ? 'button' : 'span');
+        chip.className = 'member-chip' + (m.cid === cid ? ' me' : '') + (canTransfer ? ' transferable' : '');
+        chip.textContent = label;
+        if (canTransfer) {
+          chip.type = 'button';
+          chip.title = `Jadikan ${m.name} host`;
+          const hint = document.createElement('span');
+          hint.className = 'chip-action';
+          hint.textContent = '👑 Jadikan host';
+          chip.appendChild(hint);
+          chip.addEventListener('click', () => transferHost(m));
+        }
         box.appendChild(chip);
       });
+    $('membersHint').hidden = !(isHost && lastMembers.some(m => m.cid !== cid));
+  }
+
+  async function transferHost(member) {
+    if (!isHost) return;
+    if (!confirm(`Serahkan host ke ${member.name}?\n\nKamu tidak bisa mengatur video lagi kecuali ${member.name} menyerahkannya kembali.`)) return;
+    const ok = await send('transfer', { targetCid: member.cid });
+    if (ok) dropHost(`👑 Host diserahkan ke ${member.name}`, true);
   }
 
   function renderChat(items) {
@@ -642,7 +703,7 @@
   function sendLeaveBeacon() {
     if (!room) return;
     saveLocal();
-    const body = JSON.stringify({ room, cid, name, action: 'leave' });
+    const body = JSON.stringify({ room, cid, secret, name, action: 'leave' });
     try {
       navigator.sendBeacon(API, new Blob([body], { type: 'application/json' }));
     } catch (e) { /* ignore */ }

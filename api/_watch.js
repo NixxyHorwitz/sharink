@@ -73,6 +73,13 @@ function newId(len = 8) {
   return crypto.randomBytes(len).toString('hex');
 }
 
+// Each browser tab sends a private secret; we only keep its hash. It proves "this is the
+// same tab as before", so nobody can claim a host hand-over by copying a member's public cid.
+function hashSecret(secret) {
+  const s = String(secret || '');
+  return s ? crypto.createHash('sha256').update(s).digest('hex').slice(0, 32) : '';
+}
+
 function emptyRoom() {
   const now = Date.now();
   return {
@@ -160,6 +167,7 @@ function snapshot(room, data, since, extra = {}) {
     room,
     exists,
     epoch: exists ? data.epoch : null,
+    rev: exists ? data.rev || 0 : 0,
     v: data.v,
     state: {
       itemId: item ? item.id : null,
@@ -217,7 +225,7 @@ function fail(status, error) {
   return { status, body: { success: false, error } };
 }
 
-const HOST_ONLY = new Set(['load', 'play', 'pause', 'seek', 'next', 'prev', 'jump', 'remove', 'restore']);
+const HOST_ONLY = new Set(['load', 'play', 'pause', 'seek', 'next', 'prev', 'jump', 'remove', 'restore', 'transfer']);
 
 // handleWatch({ method, query, body }) -> { status, body }
 async function handleWatch({ method, query = {}, body = {} }) {
@@ -241,6 +249,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
   const name = cleanText(body.name, 24) || 'Tamu';
   const action = String(body.action || '');
   const hostKey = cleanText(body.hostKey, 64);
+  const secHash = hashSecret(cleanText(body.secret, 80));
   const since = Number(body.since) || 0;
 
   // Network work happens before the atomic section
@@ -256,7 +265,22 @@ async function handleWatch({ method, query = {}, body = {} }) {
   const { data, result } = await mutate(room, (d) => {
     const now = Date.now();
     grantedKey = null;
-    const isHost = !!(d.host && hostKey && hostKey === d.host.key);
+
+    // A tab may only speak for its cid if it holds the same secret as before
+    const known = cid ? d.members[cid] : null;
+    if (known && known.sec && secHash && known.sec !== secHash) {
+      return { error: 'Sesi bentrok dengan tab lain, muat ulang halaman', status: 403 };
+    }
+
+    let isHost = !!(d.host && hostKey && hostKey === d.host.key);
+
+    // Hand-over waiting for this member: give them the new host key
+    if (!isHost && d.pendingHost && d.pendingHost.cid === cid && (!d.pendingHost.sec || d.pendingHost.sec === secHash)) {
+      grantedKey = d.pendingHost.key;
+      delete d.pendingHost;
+      isHost = !!(d.host && d.host.key === grantedKey);
+      if (!isHost) grantedKey = null;
+    }
 
     if (HOST_ONLY.has(action) && !isHost) {
       return { error: d.host ? `Hanya host (${d.host.name}) yang bisa mengatur video` : 'Hanya host yang bisa mengatur video', status: 403 };
@@ -271,6 +295,8 @@ async function handleWatch({ method, query = {}, body = {} }) {
       const previous = d.host ? d.host.name : null;
       grantedKey = newId(16);
       d.host = { key: grantedKey, cid, name, seen: now };
+      delete d.pendingHost;
+      isHost = true;
       if (previous) pushChat(d, { cid: '', name, text: `👑 ${name} sekarang jadi host (host sebelumnya tidak aktif)`, sys: true });
     }
 
@@ -360,6 +386,20 @@ async function handleWatch({ method, query = {}, body = {} }) {
         break;
       }
 
+      case 'transfer': {
+        const target = cleanText(body.targetCid, 40);
+        const tm = target ? d.members[target] : null;
+        if (!tm || target === cid) return { error: 'Pilih member lain yang sedang online' };
+        if (now - tm.seen > MEMBER_ACTIVE_MS) return { error: `${tm.name} sedang offline` };
+        const key = newId(16);
+        d.host = { key, cid: target, name: tm.name, seen: now };
+        d.pendingHost = { cid: target, key, sec: tm.sec || '' };
+        d.v++;
+        pushChat(d, { cid: '', name, text: `👑 ${name} menyerahkan host ke ${tm.name}`, sys: true });
+        if (cid) d.members[cid] = { name, seen: now, sec: secHash || (known && known.sec) || '' };
+        return { isHost: false };
+      }
+
       case 'restore': {
         // Host comes back to an empty/expired room: rebuild from their browser's saved copy
         if (d.playlist.length) return { error: 'Room masih punya antrean' };
@@ -379,11 +419,11 @@ async function handleWatch({ method, query = {}, body = {} }) {
         return { error: 'action tidak dikenal' };
     }
 
-    if (cid && action !== 'leave') d.members[cid] = { name, seen: now };
+    if (cid && action !== 'leave') d.members[cid] = { name, seen: now, sec: secHash || (known && known.sec) || '' };
     for (const [id, m] of Object.entries(d.members)) {
       if (now - m.seen > MEMBER_PRUNE_MS) delete d.members[id];
     }
-    return { isHost: isHost || !!grantedKey };
+    return { isHost };
   });
 
   if (result.error) return fail(result.status || 400, result.error);

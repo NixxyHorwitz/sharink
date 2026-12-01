@@ -2,7 +2,8 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#fff5f7">
   <title>Nonton Bareng 🎬 Sharink</title>
   <link rel="icon" type="image/png" href="icon48.png">
   <link rel="stylesheet" href="style.css">
@@ -11,8 +12,8 @@
 <body class="watch-body">
   <div class="watch-container">
     <header class="watch-header">
-      <a href="./" class="back-link">&larr; Sharink</a>
-      <h1 class="watch-title">🎬 Nonton YouTube Bareng</h1>
+      <a href="./" class="back-link" aria-label="Kembali ke Sharink">&larr; <span class="back-text">Sharink</span></a>
+      <h1 class="watch-title">🎬 <span class="title-long">Nonton YouTube </span>Bareng</h1>
       <div class="status-pill" id="statusPill">
         <span class="status-dot"></span>
         <span id="statusText">Belum gabung</span>
@@ -70,7 +71,9 @@
           </div>
           <p class="control-note" id="controlNote"></p>
         </section>
+      </div>
 
+      <div class="watch-extra">
         <form class="card load-card" id="loadForm">
           <div class="input-group">
             <input type="text" id="videoInput" placeholder="Tempel link YouTube… (youtube.com/watch?v=… / youtu.be/…)" autocomplete="off" spellcheck="false">
@@ -103,6 +106,7 @@
             </div>
           </div>
           <div class="members" id="membersList"></div>
+          <p class="members-hint" id="membersHint" hidden>Ketuk nama penonton untuk menyerahkan host.</p>
           <p class="storage-warning" id="storageWarning" hidden>
             ⚠️ Server belum memakai penyimpanan bersama (Upstash). Kalau sinkron kadang meleset, tambahkan integrasi Upstash Redis di Vercel.
           </p>
