@@ -228,7 +228,7 @@ async function fileLink(linkData, quiet) {
     type: 'basic',
     iconUrl: 'icons/icon128.png',
     title: `Link Masuk dari ${sender || 'Pasangan'}!`,
-    message: `${title || 'Ada link baru'}\n${url}`,
+    message: title && title !== url ? `${title}\n${url.replace(/^https?:\/\/(www\.)?/, '')}` : url,
     contextMessage: 'Klik notifikasi untuk membuka tab',
     buttons: [
       { title: '🚀 Buka Tab Sekarang' },
@@ -312,7 +312,43 @@ chrome.notifications.onButtonClicked.addListener(async (notificationId, buttonIn
 });
 
 // ----------------- Send Link Function -----------------
-async function sendLink(url, title) {
+// What the page says about itself, so the other side sees more than an address
+async function tabDetails(tab) {
+  const out = {};
+  if (/^https:/i.test(tab.favIconUrl || '')) out.icon = tab.favIconUrl;
+  if (!/^https?:/i.test(tab.url || '')) return out;
+  try {
+    const [r] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => {
+        const meta = (...names) => {
+          for (const n of names) {
+            const m = document.querySelector(`meta[property="${n}"], meta[name="${n}"]`);
+            if (m && m.content.trim()) return m.content.trim();
+          }
+          return '';
+        };
+        // Apps that change page without reloading often keep the previous page's tags
+        const own = meta('og:url') || (document.querySelector('link[rel="canonical"]') || {}).href || '';
+        if (own) {
+          try {
+            const a = new URL(own, location.href);
+            if (a.hostname.replace(/^www\./, '') === location.hostname.replace(/^www\./, '') &&
+                a.pathname.replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')) return {};
+          } catch (e) { /* ignore */ }
+        }
+        const abs = (u) => { try { return u ? new URL(u, location.href).href : ''; } catch (e) { return ''; } };
+        return { image: abs(meta('og:image:secure_url', 'og:image', 'twitter:image')), desc: meta('og:description', 'description', 'twitter:description') };
+      }
+    });
+    const d = (r && r.result) || {};
+    if (/^https:/i.test(d.image || '')) out.image = d.image.slice(0, 1000);
+    if (d.desc) out.desc = d.desc.replace(/\s+/g, ' ').slice(0, 200);
+  } catch (e) { /* pages the browser protects: title and icon are enough */ }
+  return out;
+}
+
+async function sendLink(url, title, details = {}) {
   return new Promise(async (resolve) => {
     const deviceId = await getDeviceId();
     const linkId = 'link_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
@@ -320,10 +356,12 @@ async function sendLink(url, title) {
     // Immediately record locally as sent by us so we NEVER receive it back
     mySentLinkIds.add(linkId);
 
-    chrome.storage.local.get(['serverUrl', 'pairCode', 'deviceName'], async (config) => {
+    chrome.storage.local.get(['serverUrl', 'pairCode', 'deviceName', 'nobarName'], async (config) => {
       const serverUrl = (config.serverUrl || DEFAULT_CONFIG.serverUrl).trim();
       const pairCode = (config.pairCode || '').trim().toUpperCase();
-      const sender = (config.deviceName || DEFAULT_CONFIG.deviceName).trim();
+      // "Browser PC" says nothing: prefer the name picked in Nobar unless a laptop name was set
+      const named = (config.deviceName || '').trim();
+      const sender = (named && named !== DEFAULT_CONFIG.deviceName ? named : config.nobarName) || DEFAULT_CONFIG.deviceName;
 
       if (!pairCode) {
         resolve({ success: false, error: 'Pair Code belum diisi!' });
@@ -336,7 +374,10 @@ async function sendLink(url, title) {
         url,
         title: title || url,
         sender,
-        senderId: deviceId
+        senderId: deviceId,
+        icon: details.icon,
+        image: details.image,
+        desc: details.desc
       };
 
       // Try WebSocket first if open
@@ -345,7 +386,7 @@ async function sendLink(url, title) {
           type: 'SEND_LINK',
           ...payload
         }));
-        recordSentLink({ id: linkId, url, title, sender, timestamp: Date.now() });
+        recordSentLink({ id: linkId, url, title, sender, timestamp: Date.now(), ...details });
         resolve({ success: true, via: 'websocket' });
         return;
       }
@@ -364,7 +405,7 @@ async function sendLink(url, title) {
         });
         const data = await res.json();
         if (data.success) {
-          recordSentLink({ id: linkId, url, title, sender, timestamp: Date.now() });
+          recordSentLink({ id: linkId, url, title, sender, timestamp: Date.now(), ...details });
           resolve({ success: true, via: 'http' });
         } else {
           resolve({ success: false, error: data.error || 'Gagal mengirim link' });
@@ -391,7 +432,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     const url = tab?.url || info.pageUrl;
     const title = tab?.title || url;
     if (url) {
-      sendLink(url, title).then(res => {
+      tabDetails(tab || {}).then(d => sendLink(url, title, d)).then(res => {
         showSendFeedback(res.success, title);
       });
     }
@@ -410,7 +451,7 @@ chrome.commands.onCommand.addListener(async (command) => {
   if (command === 'send-current-tab') {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab && tab.url) {
-      const res = await sendLink(tab.url, tab.title);
+      const res = await sendLink(tab.url, tab.title, await tabDetails(tab));
       showSendFeedback(res.success, tab.title);
     }
   }
@@ -443,7 +484,7 @@ async function checkUpdate() {
   } catch (e) { /* offline: try again later */ }
 }
 
-// ----------------- Nobar Bilibili (see nobar.js) -----------------
+// ----------------- Nobar on YouTube and Bilibili (see nobar.js) -----------------
 // Which tab is in which room. Kept in session storage: gone when the browser closes.
 const nobarKey = (tabId) => `nobar_${tabId}`;
 
@@ -500,8 +541,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     setupConnection();
     sendResponse({ success: true });
   } else if (msg.type === 'SEND_ACTIVE_TAB') {
-    sendLink(msg.url, msg.title).then(sendResponse);
+    sendLink(msg.url, msg.title, msg.details).then(sendResponse);
     return true; // Keep message channel open for async response
+  } else if (msg.type === 'TAB_DETAILS') {
+    chrome.tabs.get(msg.tabId).then(tabDetails).then(details => sendResponse({ details })).catch(() => sendResponse({}));
+    return true;
   } else if (msg.type === 'GET_STATUS') {
     const isWsOpen = socket && socket.readyState === WebSocket.OPEN;
     sendResponse({

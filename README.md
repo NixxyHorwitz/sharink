@@ -145,15 +145,15 @@ Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube Bareng"** (atau
 
 ---
 
-## 📺 5. Nobar Bilibili (lewat ekstensi)
+## 📺 5. Nobar YouTube & Bilibili (lewat ekstensi)
 
-Nonton bareng langsung di situs `bilibili.tv`, jadi login dan Premium masing-masing tetap terpakai. Kedua laptop perlu ekstensi Sharink 1.2.0 ke atas dan Pair Code yang sama.
+Nonton bareng langsung di `youtube.com` atau `bilibili.tv`, dengan akun masing-masing. Kedua laptop perlu ekstensi Sharink 1.5.0 ke atas dan kode pasangan yang sama.
 
-1. Buka video di `bilibili.tv`, klik ikon Sharink &rarr; **Nobar video ini**. Kamu jadi host.
-2. Pasangan klik ikon Sharink &rarr; **Gabung nobar**. Videonya terbuka dan ikut sinkron.
-3. Host pindah video atau episode: pasangan otomatis ikut. Chat, reaksi, dan serah host ada di panel kecil di pojok.
+1. Klik ikon Sharink &rarr; **Nobar** &rarr; pilih **YouTube** atau **Bilibili**. Langsung terlihat siapa yang sedang memutar apa.
+2. Belum ada yang main: **Jadi host**. Sudah ada: **Gabung**, videonya terbuka sendiri di detik yang sama.
+3. Host pindah video: pasangan otomatis ikut. Chat, reaksi, dan serah host ada di panel kecil di pojok.
 
-Room Bilibili terpisah dari room YouTube di web. Kodenya di `extension/nobar.js`, waktunya disimpan lewat `/api/watch`.
+Room YouTube sama dengan halaman nonton di web, jadi yang di HP bisa ikut lewat web dengan kode yang sama. Room Bilibili (`BS_` + kode) hanya untuk ekstensi. Kodenya di `extension/nobar.js`.
 
 ## 🔄 6. Update ekstensi
 

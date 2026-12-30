@@ -263,7 +263,7 @@ wss.on('connection', (ws) => {
             return;
           }
 
-          const linkItem = makeLink({ id: data.id, url, title, sender, senderId }, deviceName);
+          const linkItem = makeLink({ ...data, url, title, sender, senderId }, deviceName);
           await saveLink(pairCode, linkItem);
           const broadcastedCount = broadcastLink(pairCode, linkItem, ws);
 

@@ -5,73 +5,91 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sharink</title>
   <link rel="stylesheet" href="ui/theme.css">
+  <link rel="stylesheet" href="ui/link-card.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header class="top">
-    <img src="couple.jpg" alt="Fahri dan Jihan">
-    <h1 aria-label="Fahri dan Jihan">Fahri<svg class="i"><use href="ui/icons.svg#heart"/></svg>Jihan</h1>
-  </header>
   <div id="heartsContainer" class="hearts" aria-hidden="true"></div>
 
-  <button type="button" id="btnUpdate" class="update-bar" hidden></button>
+  <!-- Main view -->
+  <div id="viewHome">
+    <header class="top">
+      <img src="couple.jpg" alt="Fahri dan Jihan">
+      <h1 aria-label="Fahri dan Jihan">Fahri<svg class="i"><use href="ui/icons.svg#heart"/></svg>Jihan</h1>
+    </header>
+    <button type="button" id="btnUpdate" class="update-bar" hidden></button>
 
-  <main>
-    <section class="tab-card">
-      <div class="tab-row">
-        <div class="tab-text">
-          <div id="currentTabTitle" class="tab-title">Memuat tab…</div>
-          <div id="currentTabUrl" class="tab-url">&nbsp;</div>
+    <main>
+      <section class="this-tab">
+        <div id="currentTab"></div>
+        <div class="actions">
+          <button type="button" id="btnSendCurrentTab" class="btn btn-main"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim tab ini</button>
+          <button type="button" id="btnNobar" class="btn btn-blush"><svg class="i"><use href="ui/icons.svg#film"/></svg>Nobar</button>
         </div>
-        <button type="button" id="btnSendCurrentTab" class="btn btn-main" title="Kirim tab ini"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim</button>
-      </div>
-      <details class="manual">
-        <summary>Kirim link lain</summary>
+        <button type="button" id="nobarLive" class="live" hidden></button>
+        <p id="sendFeedback" class="feedback" role="status"></p>
+      </section>
+
+      <section class="history">
+        <div class="tabs">
+          <button type="button" id="tabReceivedBtn" class="active">Diterima <span id="receivedCount">0</span></button>
+          <button type="button" id="tabSentBtn">Terkirim <span id="sentCount">0</span></button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+
+      <details class="more">
+        <summary>Kode: <b id="codeNow">…</b><span>Ganti kode, kirim link lain</span></summary>
+        <label class="label" for="inputPairCode">Kode pasangan (harus sama di kedua laptop)</label>
+        <div class="row">
+          <input type="text" id="inputPairCode" class="code-input" placeholder="FAHRI-JIHAN" spellcheck="false" autocomplete="off">
+          <button type="button" id="btnRandomCode" class="btn btn-icon" title="Buat kode baru" aria-label="Buat kode baru"><svg class="i"><use href="ui/icons.svg#shuffle"/></svg></button>
+          <button type="button" id="btnSavePairCode" class="btn">Simpan</button>
+        </div>
+        <p id="pairStatus" class="pair-status" role="status"></p>
+        <label class="label" for="manualUrlInput">Kirim link lain</label>
         <form class="row" id="manualForm" novalidate>
-          <input type="url" id="manualUrlInput" placeholder="https://" aria-label="Link">
-          <button type="submit" id="btnSendManual" class="btn">Kirim</button>
+          <input type="url" id="manualUrlInput" placeholder="https://">
+          <button type="submit" class="btn">Kirim</button>
         </form>
       </details>
-      <p id="sendFeedback" class="feedback" role="status"></p>
-    </section>
+    </main>
 
-    <section class="nobar pink-card">
-      <div class="nobar-text">
-        <h2>Nobar Bilibili</h2>
-        <p id="nobarInfo" role="status">Memeriksa room…</p>
+    <footer>
+      <span class="status" id="connectionStatus"><span class="status-dot"></span><span id="connectionBadge">Menghubungkan…</span></span>
+      <button type="button" id="btnCheckUpdate" title="Cek versi baru"></button>
+      <button type="button" id="btnOpenOptions" title="Pengaturan" aria-label="Pengaturan"><svg class="i"><use href="ui/icons.svg#gear"/></svg></button>
+    </footer>
+  </div>
+
+  <!-- Watch together -->
+  <div id="viewNobar" hidden>
+    <header class="bar">
+      <button type="button" id="btnBack" aria-label="Kembali"><svg class="i"><use href="ui/icons.svg#left"/></svg></button>
+      <h2>Mau nobar di mana?</h2>
+    </header>
+    <main>
+      <div class="apps" role="group" aria-label="Pilih aplikasi">
+        <button type="button" class="app" data-site="yt"><svg class="logo"><use href="ui/icons.svg#youtube"/></svg><b>YouTube</b><small>…</small></button>
+        <button type="button" class="app" data-site="bili"><svg class="logo"><use href="ui/icons.svg#bilibili"/></svg><b>Bilibili</b><small>…</small></button>
       </div>
-      <button type="button" id="btnNobarStart" class="btn" hidden><svg class="i"><use href="ui/icons.svg#play"/></svg>Mulai</button>
-      <button type="button" id="btnNobarJoin" class="btn" hidden><svg class="i"><use href="ui/icons.svg#heart"/></svg>Gabung</button>
-      <button type="button" id="btnNobarOpen" class="btn" hidden>Buka</button>
-      <button type="button" id="btnNobarStop" class="btn" hidden>Keluar</button>
-      <label class="nobar-as" id="nobarAs" hidden>Nama kamu <input type="text" id="nobarName" maxlength="24" placeholder="Fahri / Jihan" autocomplete="off" spellcheck="false"></label>
-    </section>
 
-    <section class="pair">
-      <label class="label" for="inputPairCode">Kode pasangan <span>(harus sama di kedua laptop)</span></label>
-      <div class="row">
-        <input type="text" id="inputPairCode" class="code-input" placeholder="FAHRI-JIHAN" spellcheck="false" autocomplete="off">
-        <button type="button" id="btnRandomCode" class="btn btn-icon" title="Buat kode baru" aria-label="Buat kode baru"><svg class="i"><use href="ui/icons.svg#shuffle"/></svg></button>
-        <button type="button" id="btnSavePairCode" class="btn">Simpan</button>
+      <section class="room" id="room" hidden>
+        <div id="roomBody"></div>
+        <button type="button" id="btnGo" class="btn btn-main btn-block"></button>
+        <p id="roomHint" class="room-hint"></p>
+        <p id="roomError" class="feedback error" role="alert"></p>
+      </section>
+
+      <div class="me" role="group" aria-label="Kamu siapa?">
+        <span>Kamu</span>
+        <button type="button" data-name="Fahri"><img src="fahri.jpg" alt="">Fahri</button>
+        <button type="button" data-name="Jihan"><img src="jihan.jpg" alt="">Jihan</button>
       </div>
-      <p id="pairStatus" class="pair-status" role="status"></p>
-    </section>
+    </main>
+  </div>
 
-    <section class="history">
-      <div class="tabs">
-        <button type="button" id="tabReceivedBtn" class="active">Diterima <span id="receivedCount">0</span></button>
-        <button type="button" id="tabSentBtn">Terkirim <span id="sentCount">0</span></button>
-      </div>
-      <div id="historyList" class="history-list"></div>
-    </section>
-  </main>
-
-  <footer>
-    <span class="status" id="connectionStatus"><span class="status-dot"></span><span id="connectionBadge">Menghubungkan…</span></span>
-    <button type="button" id="btnCheckUpdate" title="Cek versi baru"></button>
-    <button type="button" id="btnOpenOptions" title="Pengaturan" aria-label="Pengaturan"><svg class="i"><use href="ui/icons.svg#gear"/></svg></button>
-  </footer>
-
+  <script src="ui/link-card.js"></script>
   <script src="popup.js"></script>
   <script src="popup-nobar.js"></script>
 </body>

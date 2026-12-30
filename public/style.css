@@ -217,39 +217,11 @@ body {
 }
 
 .link {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
-  padding: 7px 0;
-  border-top: 1px solid var(--line);
-}
-
-.link-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.link-title {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.link-title:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.link-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: var(--muted);
+  padding: 3px 1px;
 }
 
 .links-empty {

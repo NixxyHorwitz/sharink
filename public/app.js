@@ -249,25 +249,9 @@ function renderLinks() {
   }
 
   receivedLinks.forEach((link) => {
-    const raw = String(link.url || '').trim();
-    const url = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
-    const time = new Date(link.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
     const row = document.createElement('div');
     row.className = 'link';
-    const main = document.createElement('div');
-    main.className = 'link-main';
-    const title = document.createElement('a');
-    title.className = 'link-title';
-    title.href = url;
-    title.target = '_blank';
-    title.rel = 'noopener noreferrer';
-    title.textContent = link.title || url;
-    const meta = document.createElement('div');
-    meta.className = 'link-meta';
-    meta.textContent = `${link.sender || 'Pasangan'}, ${time} · ${url.replace(/^https?:\/\/(www\.)?/, '')}`;
-    main.append(title, meta);
-
+    const card = window.SharinkCard.linkCard(link, { href: true });
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'btn btn-icon';
@@ -275,20 +259,12 @@ function renderLinks() {
     copy.setAttribute('aria-label', 'Salin link');
     copy.appendChild(icon('copy'));
     copy.addEventListener('click', () => {
-      navigator.clipboard.writeText(url).then(() => {
+      navigator.clipboard.writeText(link.url).then(() => {
         copy.replaceChildren('✓');
         setTimeout(() => copy.replaceChildren(icon('copy')), 1500);
-      }).catch(() => prompt('Salin link ini:', url));
+      }).catch(() => prompt('Salin link ini:', link.url));
     });
-
-    const open = document.createElement('a');
-    open.className = 'btn';
-    open.href = url;
-    open.target = '_blank';
-    open.rel = 'noopener noreferrer';
-    open.textContent = 'Buka';
-
-    row.append(main, copy, open);
+    row.append(card, copy);
     linksList.appendChild(row);
   });
 }

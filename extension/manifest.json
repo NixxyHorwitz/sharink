@@ -1,15 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Sharink - Kirim Link Antar Perangkat",
-  "version": "1.4.2",
-  "description": "Kirim link sekejap dari satu browser ke browser di perangkat lain menggunakan Pair Code.",
+  "version": "1.5.0",
+  "description": "Kirim tab dan nobar YouTube atau Bilibili berdua, cukup dengan satu kode pasangan.",
   "permissions": [
     "storage",
     "notifications",
     "tabs",
     "activeTab",
     "alarms",
-    "contextMenus"
+    "contextMenus",
+    "scripting"
   ],
   "action": {
     "default_popup": "popup.html",
@@ -44,7 +45,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://www.bilibili.tv/*"
+        "https://www.bilibili.tv/*",
+        "https://www.youtube.com/*"
       ],
       "js": [
         "nobar.js"
@@ -58,7 +60,8 @@
         "ui/jakarta.woff2"
       ],
       "matches": [
-        "https://www.bilibili.tv/*"
+        "https://www.bilibili.tv/*",
+        "https://www.youtube.com/*"
       ]
     }
   ]

@@ -75,12 +75,21 @@ async function getLinks(pairCode, since = 0) {
 
 const text = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 
-function makeLink({ id, url, title, sender, senderId }, fallbackSender) {
+// Pictures are optional extras: anything that is not a normal https address is dropped
+const picture = (v) => {
+  const u = String(v == null ? '' : v).trim();
+  return u.length <= 1000 && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : undefined;
+};
+
+function makeLink({ id, url, title, sender, senderId, icon, image, desc }, fallbackSender) {
   const u = text(url, 4000);
   return {
     id: text(id, 80) || `link_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     url: u,
     title: text(title, 500) || u,
+    desc: text(desc, 200) || undefined,
+    icon: picture(icon),
+    image: picture(image),
     sender: text(sender, 60) || fallbackSender,
     senderId: text(senderId, 80),
     timestamp: Date.now()

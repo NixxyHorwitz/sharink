@@ -21,4 +21,6 @@
   <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M5.500 15A1.500 1.500 0 0 1 4 13.500V6a2 2 0 0 1 2-2h7.500A1.500 1.500 0 0 1 15 5.500"/></symbol>
   <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.300-5.600L20 8.700M20 4v4.700h-4.700"/></symbol>
   <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.3C5.200 15.800 2.500 12.400 2.500 8.900 2.500 6.100 4.700 4 7.300 4c1.900 0 3.600 1 4.700 2.700C13.100 5 14.800 4 16.700 4c2.600 0 4.800 2.100 4.800 4.900 0 3.500-2.700 6.900-9.500 11.400z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="youtube" viewBox="0 0 46 36"><rect x="2" y="3" width="42" height="30" rx="9" fill="#ff0033" stroke="none"/><path d="M19 11.500v13l11.500-6.500z" fill="#fff" stroke="none"/></symbol>
+  <symbol id="bilibili" viewBox="0 0 46 36"><path d="M14 2l6 5.500M32 2l-6 5.500" fill="none" stroke="#00a1d6" stroke-width="3.500" stroke-linecap="round"/><rect x="5" y="7" width="36" height="27" rx="8" fill="#00a1d6" stroke="none"/><rect x="9.500" y="11.500" width="27" height="18" rx="4" fill="#fff" stroke="none"/><path d="M16 18.500v4M30 18.500v4" fill="none" stroke="#00a1d6" stroke-width="3.500" stroke-linecap="round"/></symbol>
 </svg>

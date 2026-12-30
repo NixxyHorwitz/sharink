@@ -1,5 +1,5 @@
-// extension/nobar.js - watch bilibili.tv together, directly on bilibili.tv.
-// Runs on every bilibili.tv tab but stays completely idle until this tab has joined a room
+// extension/nobar.js - watch together directly on youtube.com and bilibili.tv.
+// Runs on every tab of those sites but stays completely idle until this tab has joined a room
 // from the Sharink popup. The host's own player is the source of truth; members follow it.
 (() => {
   if (window.top !== window) return;
@@ -41,13 +41,50 @@
   // ---------- Helpers ----------
   const quiet = (ms) => { quietUntil = Math.max(quietUntil, performance.now() + ms); };
   const isQuiet = () => performance.now() < quietUntil;
-  const isBili = (id) => String(id || '').startsWith('bili:');
-  const urlFor = (id) => 'https://www.bilibili.tv/id/' + id.slice(5);
 
-  function pageId() {
-    const m = location.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?(video\/\d+|play\/\d+(?:\/\d+)?)/i);
-    return m ? 'bili:' + m[1].toLowerCase() : null;
-  }
+  // What differs between the two sites
+  const biggestVideo = () => {
+    let best = null;
+    let area = -1;
+    document.querySelectorAll('video').forEach((v) => {
+      const r = v.getBoundingClientRect();
+      if (r.width * r.height > area) { area = r.width * r.height; best = v; }
+    });
+    return best;
+  };
+  const SITES = {
+    bili: {
+      name: 'Bilibili',
+      owns: (id) => String(id || '').startsWith('bili:'),
+      url: (id) => 'https://www.bilibili.tv/id/' + id.slice(5),
+      pageId: () => {
+        const m = location.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?(video\/\d+|play\/\d+(?:\/\d+)?)/i);
+        return m ? 'bili:' + m[1].toLowerCase() : null;
+      },
+      video: biggestVideo,
+      ad: () => false,
+      loaded: () => true
+    },
+    yt: {
+      name: 'YouTube',
+      owns: (id) => /^[\w-]{11}$/.test(id || ''),
+      url: (id) => 'https://www.youtube.com/watch?v=' + id,
+      pageId: () => {
+        const v = location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : '';
+        return /^[\w-]{11}$/.test(v || '') ? v : null;
+      },
+      video: () => document.querySelector('#movie_player video'),
+      // Ads play in the same <video>: its time then has nothing to do with the film
+      ad: () => !!document.querySelector('#movie_player.ad-showing, #movie_player.ad-interrupting'),
+      loaded: (id) => {
+        const w = document.querySelector('ytd-watch-flexy[video-id]');
+        return !w || w.getAttribute('video-id') === id;
+      }
+    }
+  };
+  const siteKey = location.hostname === 'www.youtube.com' ? 'yt' : 'bili';
+  const SITE = SITES[siteKey];
+  const pageId = SITE.pageId;
 
   function expectedPos(s) {
     if (!s) return 0;
@@ -132,22 +169,16 @@
 
   // ---------- Player ----------
   function findVideo() {
-    let best = null;
-    let area = -1;
-    document.querySelectorAll('video').forEach((v) => {
-      const r = v.getBoundingClientRect();
-      if (r.width * r.height > area) { area = r.width * r.height; best = v; }
-    });
-    video = best;
+    video = SITE.video();
     if (!video || video === boundVideo) return;
     boundVideo = video;
     const v = video;
-    ['play', 'pause', 'seeked', 'ended'].forEach(ev => v.addEventListener(ev, () => {
+    ['play', 'pause', 'seeking', 'seeked', 'ended'].forEach(ev => v.addEventListener(ev, () => {
       if (running && v === video) onPlayer(ev);
     }));
   }
 
-  const ready = () => !!(video && Number.isFinite(video.duration) && video.duration > 0);
+  const ready = () => !!(video && Number.isFinite(video.duration) && video.duration > 0 && !SITE.ad() && SITE.loaded(pageId()));
 
   async function play() {
     quiet(1200);
@@ -171,7 +202,7 @@
     if (tries.length >= 4) { ui.status('Video room tidak bisa dibuka di sini. Coba cari videonya sendiri.'); return; }
     try { sessionStorage.setItem('sharink_nobar_nav', JSON.stringify([...tries, { id, t: Date.now() }])); } catch (e) { /* ignore */ }
     ui.toast('Membuka video room…');
-    location.href = urlFor(id);
+    location.href = SITE.url(id);
   }
 
   async function hostPush(playing) {
@@ -183,7 +214,7 @@
   }
 
   function onPlayer(ev) {
-    if (!remote || isQuiet() || leavingTo) return;
+    if (!remote || isQuiet() || leavingTo || !ready()) return;
     if (!isHost) {
       if ((ev === 'pause' && remote.playing && !video.ended) || (ev === 'play' && !remote.playing) ||
           (ev === 'seeked' && Math.abs(video.currentTime - expectedPos(remote)) > DRIFT_SEC)) {
@@ -200,7 +231,7 @@
 
   async function hostEnded() {
     const next = playlist[index + 1];
-    if (next && isBili(next.videoId)) {
+    if (next && SITE.owns(next.videoId)) {
       const d = await send('next', { auto: true, pos: video.duration });
       if (d && d.state.videoId === next.videoId) goTo(next.videoId);
     } else {
@@ -218,11 +249,11 @@
         d = await send('jump', { index: at });
       } else {
         if (playlist.length >= 50 && playlist[0]) await send('remove', { itemId: playlist[0].id });
-        d = await send('load', { videoId: id, pos: ready() ? video.currentTime : 0 });
+        d = await send('load', { videoId: id, pos: ready() ? video.currentTime : 0, direct: true, title: document.title.replace(/^\(\d+\) /, '').replace(/ - YouTube$/, '') });
       }
       if (!d) return;
       const got = d.state.videoId;
-      if (got !== id && isBili(got)) { goTo(got); return; } // series link pinned to one episode
+      if (got !== id && SITE.owns(got)) { goTo(got); return; } // series link pinned to one episode
       adopted = id;
       if (ready()) await hostPush(!video.paused);
     } finally { pushing = false; }
@@ -241,7 +272,15 @@
       return;
     }
     if (id !== seenId) { seenId = id; seenSince = Date.now(); }
-    if (!ready()) return;
+    if (!ready()) {
+      // An ad on the host's side: hold the film for everyone until it is over
+      if (SITE.ad() && adopted === id && remote.playing) {
+        const pos = expectedPos(remote);
+        remote = { ...remote, playing: false, pos };
+        send('pause', { pos });
+      }
+      return;
+    }
     if (remote.videoId !== id) {
       adopted = null;
       // Bilibili swaps the player a moment after the address: don't read the old video's time
@@ -271,9 +310,13 @@
 
   function syncMember() {
     if (!remote.videoId) return;
-    if (!isBili(remote.videoId)) return;
+    if (!SITE.owns(remote.videoId)) return;
     if (pageId() !== remote.videoId) { goTo(remote.videoId); return; }
-    if (!ready() || isQuiet() || video.seeking) return;
+    if (!ready() || isQuiet()) return;
+    if (video.seeking) { // still loading: stop at least, line up later
+      if (!remote.playing && !video.paused) { quiet(600); video.pause(); }
+      return;
+    }
     const exp = Math.min(expectedPos(remote), video.duration - 0.2);
     const off = Math.abs(video.currentTime - exp);
     if (remote.playing) {
@@ -502,11 +545,12 @@
         });
       },
       status(text) {
-        $('title').textContent = session.code;
+        $('title').textContent = 'Nobar ' + SITE.name;
         if (text) { $('status').textContent = text; return; }
-        const has = remote && isBili(remote.videoId);
+        const has = remote && SITE.owns(remote.videoId);
+        if (SITE.ad()) { $('status').textContent = isHost ? 'Iklan dulu, videonya menunggu' : 'Iklan dulu, nanti menyusul'; return; }
         $('status').textContent = !has
-          ? (isHost ? 'Buka video apa saja di Bilibili, nanti otomatis jadi video room.' : 'Menunggu host membuka video…')
+          ? (isHost ? `Pilih video apa saja di ${SITE.name}, pasanganmu otomatis ikut.` : 'Menunggu host membuka video…')
           : `${remote.playing ? 'Diputar' : 'Dijeda'} di ${fmt(expectedPos(remote))}, ${isHost ? 'kamu yang mengatur' : 'mengikuti ' + (host ? host.name : 'host')}`;
       },
       destroy() { document.removeEventListener('fullscreenchange', mount); root.remove(); }
@@ -549,10 +593,10 @@
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-    if (msg.type === 'NOBAR_BEGIN') { start(msg.session); reply({ ok: true }); }
+    if (msg.type === 'NOBAR_BEGIN') { if ((msg.session.site || 'bili') === siteKey) start(msg.session); reply({ ok: true }); }
     if (msg.type === 'NOBAR_END') { stop(true); reply({ ok: true }); }
   });
 
   // Page navigated or refreshed: pick the room up again
-  chrome.runtime.sendMessage({ type: 'NOBAR_GET' }).then((r) => { if (r && r.session && !running) start(r.session); }).catch(() => {});
+  chrome.runtime.sendMessage({ type: 'NOBAR_GET' }).then((r) => { if (r && r.session && (r.session.site || 'bili') === siteKey && !running) start(r.session); }).catch(() => {});
 })();

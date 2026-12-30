@@ -348,7 +348,10 @@ async function handleWatch({ method, query = {}, body = {} }) {
     }
     if (!validVideoId(body.videoId)) return fail(400, 'Link video tidak valid');
     info = await fetchVideoInfo(body.videoId);
+    // The extension plays on youtube.com itself, so videos that refuse embedding are fine there
+    if (info.error && body.direct && !isBili(body.videoId)) info = { title: '' };
     if (info.error) return fail(400, info.error);
+    if (!info.title) info.title = cleanText(body.title, 120);
     if (info.videoId) body.videoId = info.videoId;
   }
 
