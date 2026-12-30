@@ -9,12 +9,8 @@
 </head>
 <body>
   <header class="top">
-    <img src="couple.jpg" alt="Fahri dan Jihan" id="bannerImg" class="top-photo">
-    <div class="top-bar">
-      <span class="top-status" id="connectionStatus"><span class="status-dot"></span><span id="connectionBadge">Menghubungkan…</span></span>
-      <button type="button" id="btnOpenOptions" class="top-btn" title="Pengaturan" aria-label="Pengaturan"><svg class="i"><use href="ui/icons.svg#gear"/></svg></button>
-    </div>
-    <h1 aria-label="Fahri dan Jihan">Fahri <svg class="i"><use href="ui/icons.svg#heart"/></svg> Jihan</h1>
+    <img src="couple.jpg" alt="Fahri dan Jihan">
+    <h1 aria-label="Fahri dan Jihan">Fahri<svg class="i"><use href="ui/icons.svg#heart"/></svg>Jihan</h1>
   </header>
   <div id="heartsContainer" class="hearts" aria-hidden="true"></div>
 
@@ -40,15 +36,15 @@
     </section>
 
     <section class="nobar pink-card">
-      <div class="nobar-head">
+      <div class="nobar-text">
         <h2>Nobar Bilibili</h2>
-        <input type="text" id="nobarName" maxlength="24" placeholder="Nama kamu" aria-label="Nama kamu" autocomplete="off" spellcheck="false">
+        <p id="nobarInfo" role="status">Memeriksa room…</p>
       </div>
-      <p id="nobarInfo" class="nobar-info" role="status">Memeriksa room…</p>
-      <button type="button" id="btnNobarStart" class="btn btn-blush btn-block" hidden><svg class="i"><use href="ui/icons.svg#play"/></svg>Nobar video ini</button>
-      <button type="button" id="btnNobarJoin" class="btn btn-blush btn-block" hidden><svg class="i"><use href="ui/icons.svg#link"/></svg>Gabung nobar</button>
-      <button type="button" id="btnNobarOpen" class="btn btn-block" hidden>Buka Bilibili</button>
-      <button type="button" id="btnNobarStop" class="btn btn-block" hidden><svg class="i"><use href="ui/icons.svg#exit"/></svg>Keluar dari nobar</button>
+      <button type="button" id="btnNobarStart" class="btn" hidden><svg class="i"><use href="ui/icons.svg#play"/></svg>Mulai</button>
+      <button type="button" id="btnNobarJoin" class="btn" hidden><svg class="i"><use href="ui/icons.svg#heart"/></svg>Gabung</button>
+      <button type="button" id="btnNobarOpen" class="btn" hidden>Buka</button>
+      <button type="button" id="btnNobarStop" class="btn" hidden>Keluar</button>
+      <label class="nobar-as" id="nobarAs" hidden>Nama kamu <input type="text" id="nobarName" maxlength="24" placeholder="Fahri / Jihan" autocomplete="off" spellcheck="false"></label>
     </section>
 
     <section class="pair">
@@ -70,7 +66,11 @@
     </section>
   </main>
 
-  <footer><button type="button" id="btnCheckUpdate" title="Cek versi baru"></button></footer>
+  <footer>
+    <span class="status" id="connectionStatus"><span class="status-dot"></span><span id="connectionBadge">Menghubungkan…</span></span>
+    <button type="button" id="btnCheckUpdate" title="Cek versi baru"></button>
+    <button type="button" id="btnOpenOptions" title="Pengaturan" aria-label="Pengaturan"><svg class="i"><use href="ui/icons.svg#gear"/></svg></button>
+  </footer>
 
   <script src="popup.js"></script>
   <script src="popup-nobar.js"></script>

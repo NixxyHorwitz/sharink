@@ -21,25 +21,6 @@ const historyList = document.getElementById('historyList');
 const receivedCount = document.getElementById('receivedCount');
 const sentCount = document.getElementById('sentCount');
 const heartsContainer = document.getElementById('heartsContainer');
-const bannerImg = document.getElementById('bannerImg');
-
-// Banner image toggle / interactive switch
-if (bannerImg) {
-  const bannerImages = ['couple.jpg', 'jihan.jpg', 'fahri.jpg'];
-  let bannerIdx = 0;
-
-  bannerImg.style.cursor = 'pointer';
-  bannerImg.title = 'Klik untuk ganti foto';
-
-  bannerImg.addEventListener('click', () => {
-    bannerIdx = (bannerIdx + 1) % bannerImages.length;
-    bannerImg.style.opacity = '0.5';
-    setTimeout(() => {
-      bannerImg.src = bannerImages[bannerIdx];
-      bannerImg.style.opacity = '1';
-    }, 120);
-  });
-}
 
 // Heart burst animation
 function triggerHeartBurst() {
@@ -67,7 +48,7 @@ async function init() {
     if (tab) {
       currentTab = tab;
       currentTabTitle.textContent = tab.title || 'Tab Tanpa Judul';
-      currentTabUrl.textContent = tab.url || '';
+      currentTabUrl.textContent = (tab.url || '').replace(/^https?:\/\/(www\.)?/, '');
     }
   } catch (e) {
     currentTabTitle.textContent = 'Siap mengirim link';

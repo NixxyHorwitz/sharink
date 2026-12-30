@@ -477,7 +477,7 @@ async function nobarStart({ tabId, url, session }) {
 chrome.tabs.onRemoved.addListener((tabId) => { chrome.storage.session.remove(nobarKey(tabId)); });
 
 function handleNobar(msg, sender, sendResponse) {
-  const tabId = sender.tab ? sender.tab.id : msg.tabId;
+  const tabId = msg.tabId || (sender.tab && sender.tab.id); // the popup names the tab, a page is the tab
   const jobs = {
     NOBAR_START: () => nobarStart(msg),
     NOBAR_GET: async () => ({ session: await nobarGet(tabId) }),
@@ -485,7 +485,7 @@ function handleNobar(msg, sender, sendResponse) {
     NOBAR_MIN: () => nobarPatch(tabId, { min: !!msg.min }),
     NOBAR_STOP: async () => {
       await chrome.storage.session.remove(nobarKey(tabId));
-      if (!sender.tab) await chrome.tabs.sendMessage(tabId, { type: 'NOBAR_END' }).catch(() => {});
+      if (msg.tabId) await chrome.tabs.sendMessage(tabId, { type: 'NOBAR_END' }).catch(() => {});
     }
   };
   if (!jobs[msg.type]) return false;

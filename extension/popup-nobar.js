@@ -6,7 +6,11 @@
   let settings = {};
   let roomVideo = null;
 
-  const show = (...ids) => BUTTONS.forEach(id => { $(id).hidden = !ids.includes(id); });
+  const show = (...ids) => {
+    BUTTONS.forEach(id => { $(id).hidden = !ids.includes(id); });
+    // The name only matters when about to watch
+    $('nobarAs').hidden = !ids.some(id => id === 'btnNobarStart' || id === 'btnNobarJoin');
+  };
   const onBili = () => /^https:\/\/www\.bilibili\.tv\//.test((tab && tab.url) || '');
   const onVideo = () => /^https:\/\/www\.bilibili\.tv\/(?:[a-z]{2}(?:-[a-z]+)?\/)?(video|play)\/\d+/i.test((tab && tab.url) || '');
   const random = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -31,7 +35,7 @@
     const c = code();
     const current = tab ? await chrome.runtime.sendMessage({ type: 'NOBAR_GET', tabId: tab.id }).catch(() => null) : null;
     if (current && current.session && onBili()) {
-      $('nobarInfo').textContent = `Tab ini sedang nobar di room ${current.session.code}.`;
+      $('nobarInfo').textContent = 'Tab ini sedang nobar.';
       show('btnNobarStop');
       return;
     }
@@ -58,11 +62,11 @@
       $('nobarInfo').textContent = `${people.map(p => p.name).join(', ')} sedang nobar${title ? ': ' + title : ''}`;
       show('btnNobarJoin');
     } else if (onVideo()) {
-      $('nobarInfo').textContent = `Mulai dari tab ini. Pasanganmu tinggal klik Gabung dengan kode ${c}.`;
+      $('nobarInfo').textContent = 'Mulai dari video ini';
       show('btnNobarStart');
     } else {
-      $('nobarInfo').textContent = 'Buka video di bilibili.tv, lalu klik ikon Sharink lagi.';
-      show('btnNobarOpen');
+      $('nobarInfo').textContent = onBili() ? 'Pilih videonya dulu' : 'Pilih video di bilibili.tv dulu';
+      if (onBili()) show(); else show('btnNobarOpen');
     }
   }
 
@@ -81,7 +85,7 @@
   const openUpdate = () => chrome.tabs.create({ url: 'update.html' });
   $('btnUpdate').addEventListener('click', openUpdate);
   $('btnCheckUpdate').addEventListener('click', openUpdate);
-  $('btnCheckUpdate').textContent = `Versi ${chrome.runtime.getManifest().version}, cek update`;
+  $('btnCheckUpdate').textContent = `v${chrome.runtime.getManifest().version} · cek update`;
   chrome.storage.local.get(['updateVersion']).then(({ updateVersion }) => {
     if (!updateVersion || updateVersion === chrome.runtime.getManifest().version) return;
     $('btnUpdate').textContent = `Update ke versi ${updateVersion}`;
