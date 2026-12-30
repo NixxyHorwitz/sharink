@@ -195,13 +195,7 @@ async function startPolling(code, every) {
       if (code === currentPairCode) setStatus(false, 'Koneksi terputus');
     }
   };
-  pollTimer = setInterval(() => {
-    // While the socket is up it brings most links instantly; polling then only fills gaps
-    if (ws && ws.readyState === WebSocket.OPEN && Date.now() - startPolling.at < 10000) return;
-    startPolling.at = Date.now();
-    poll();
-  }, every);
-  startPolling.at = Date.now();
+  pollTimer = setInterval(poll, every);
   poll();
 }
 
