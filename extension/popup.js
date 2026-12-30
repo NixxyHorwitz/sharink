@@ -21,18 +21,30 @@ function heartBurst() {
   }
 }
 
+// Progress and success show on the button itself, so nothing jumps; only errors need a line
 function feedback(kind, text) {
-  $('sendFeedback').className = 'feedback ' + kind;
-  $('sendFeedback').textContent = text;
+  const error = kind === 'error';
+  $('btnSendCurrentTab').querySelector('span').textContent = error || !text ? 'Kirim tab ini' : text;
+  $('sendFeedback').className = 'feedback error';
+  $('sendFeedback').textContent = error ? text : '';
+  loadHistory();
   clearTimeout(feedback.t);
-  if (kind === 'success') feedback.t = setTimeout(() => { $('sendFeedback').textContent = ''; }, 3500);
+  if (kind === 'success') feedback.t = setTimeout(() => feedback('', ''), 2500);
 }
+
+// ---------- Photos ----------
+document.querySelectorAll('[data-photo]').forEach(b => b.addEventListener('click', () => {
+  $('photoView').firstElementChild.src = b.dataset.photo;
+  $('photoView').hidden = false;
+  $('photoView').focus();
+}));
+$('photoView').addEventListener('click', () => { $('photoView').hidden = true; });
 
 // ---------- This tab ----------
 function renderTab() {
   if (!currentTab) return;
   const link = { url: currentTab.url, title: currentTab.title, icon: currentTab.favIconUrl, ...details };
-  $('currentTab').replaceChildren(linkCard(link, { meta: '' }));
+  $('currentTab').replaceChildren(linkCard(link, { meta: '', big: true }));
 }
 
 const sendable = () => /^https?:/i.test((currentTab && currentTab.url) || '');
@@ -52,7 +64,7 @@ async function send(message) {
   const r = await chrome.runtime.sendMessage({ type: 'SEND_ACTIVE_TAB', ...message }).catch(e => ({ error: e.message }));
   if (r && r.success) {
     heartBurst();
-    feedback('success', 'Terkirim ke kesayangan kamu.');
+    feedback('success', 'Terkirim ♥');
     setTimeout(loadHistory, 200);
     return true;
   }
@@ -69,41 +81,68 @@ $('btnSendCurrentTab').addEventListener('click', async () => {
 $('manualForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const url = $('manualUrlInput').value.trim();
-  if (url && await send({ url, title: url })) $('manualUrlInput').value = '';
+  if (!url) return;
+  if (await send({ url, title: url })) {
+    $('manualUrlInput').value = '';
+    activeHistoryTab = 'sent';
+    document.querySelectorAll('[data-tab]').forEach(o => o.classList.toggle('active', o.dataset.tab === 'sent'));
+  } else {
+    showView('viewHome'); // the error is shown there
+  }
 });
 
 // ---------- History ----------
+const MAX_POPUP = 600; // browsers cut popups off (or scroll them) beyond this
+
 async function loadHistory() {
   const { receivedLinks = [], sentLinks = [] } = await chrome.storage.local.get(['receivedLinks', 'sentLinks']);
-  $('receivedCount').textContent = receivedLinks.length;
-  $('sentCount').textContent = sentLinks.length;
+  document.querySelectorAll('.receivedCount').forEach(e => { e.textContent = receivedLinks.length; });
+  document.querySelectorAll('.sentCount').forEach(e => { e.textContent = sentLinks.length; });
   const received = activeHistoryTab === 'received';
   const items = received ? receivedLinks : sentLinks;
-  if (!items.length) {
+  const rows = (n) => {
+    if (items.length) {
+      return items.slice(0, n).map(l => linkCard(l, { href: true, ...(received ? {} : { meta: window.SharinkCard.when(l.timestamp) }) }));
+    }
     const p = document.createElement('p');
     p.className = 'history-empty';
     p.textContent = received ? 'Belum ada link dari pasanganmu.' : 'Kamu belum mengirim link.';
-    $('historyList').replaceChildren(p);
-    return;
-  }
-  $('historyList').replaceChildren(...items.slice(0, 20).map(l =>
-    linkCard(l, { href: true, ...(received ? {} : { meta: window.SharinkCard.when(l.timestamp) }) })));
+    return [p];
+  };
+  $('allList').replaceChildren(...rows(50));
+  $('historyList').replaceChildren(...rows(3));
+  fitHistory();
 }
 
-function pickHistory(which) {
-  activeHistoryTab = which;
-  $('tabReceivedBtn').classList.toggle('active', which === 'received');
-  $('tabSentBtn').classList.toggle('active', which === 'sent');
-  loadHistory();
+// Show as many whole rows as fit; the rest is one click away, never half a row
+function fitHistory() {
+  const list = $('historyList');
+  const tooTall = () => $('viewHome').offsetHeight > MAX_POPUP;
+  const top = document.querySelector('.top');
+  top.classList.remove('short');
+  // Links go first ("Lihat semua" still has them), your photos only as a last resort
+  while (list.children.length && tooTall()) list.lastElementChild.remove();
+  top.classList.toggle('short', tooTall());
+  $('btnAll').hidden = false;
 }
-$('tabReceivedBtn').addEventListener('click', () => pickHistory('received'));
-$('tabSentBtn').addEventListener('click', () => pickHistory('sent'));
+
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  activeHistoryTab = b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(o => o.classList.toggle('active', o.dataset.tab === activeHistoryTab));
+  loadHistory();
+}));
 chrome.storage.onChanged.addListener((c) => { if (c.receivedLinks || c.sentLinks) loadHistory(); });
+
+function showView(id) {
+  ['viewHome', 'viewAll', 'viewNobar'].forEach(v => { $(v).hidden = v !== id; });
+  if (id === 'viewHome') loadHistory();
+}
+$('btnAll').addEventListener('click', () => showView('viewAll'));
+document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => showView('viewHome')));
 
 // ---------- Code ----------
 function showCode(code) {
   $('inputPairCode').value = code;
-  $('codeNow').textContent = code;
 }
 
 async function saveCode() {
@@ -112,7 +151,9 @@ async function saveCode() {
   showCode(code);
   await chrome.storage.local.set({ pairCode: code });
   chrome.runtime.sendMessage({ type: 'RECONNECT' });
-  $('pairStatus').textContent = 'Tersimpan. Pakai kode ini juga di laptop pasanganmu.';
+  $('pairStatus').textContent = 'Tersimpan. Samakan di laptop pasangan.';
+  clearTimeout(saveCode.t);
+  saveCode.t = setTimeout(() => { $('pairStatus').textContent = ''; }, 4000);
   document.dispatchEvent(new Event('sharink-code'));
 }
 $('btnSavePairCode').addEventListener('click', saveCode);
@@ -139,6 +180,7 @@ $('btnCheckUpdate').textContent = `v${chrome.runtime.getManifest().version} · c
   if (updateVersion && updateVersion !== chrome.runtime.getManifest().version) {
     $('btnUpdate').textContent = `Update ke versi ${updateVersion}`;
     $('btnUpdate').hidden = false;
+    $('btnCheckUpdate').hidden = true;
   }
   chrome.runtime.sendMessage({ type: 'GET_STATUS' }, (s) => {
     const on = !!(s && (s.wsConnected || s.pollingActive));

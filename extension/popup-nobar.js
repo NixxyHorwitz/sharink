@@ -26,7 +26,7 @@
   let session = null;        // this tab's running nobar, if any
   const rooms = {};          // site -> snapshot, or { failed: true }
 
-  const code = () => $('codeNow').textContent.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 28);
+  const code = () => $('inputPairCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 28);
   const random = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   const tabUrl = () => { try { return new URL(currentTab.url); } catch (e) { return new URL('about:blank'); } };
 
@@ -66,6 +66,7 @@
       $('nobarLive').replaceChildren(text, el('b', '', 'Lihat'));
       $('nobarLive').onclick = () => { picked = live; openView(); };
     }
+    if (!$('viewHome').hidden) fitHistory();
   }
 
   function nowCard(who, title, thumb, stateText) {
@@ -147,7 +148,7 @@
       go.textContent = `Jadi host, buka ${site.name}`;
       go.onclick = () => begin(site, site.here(tabUrl()) ? '' : site.home);
     }
-    hint.textContent = 'Pasanganmu akan melihat kamu di sini dan bisa langsung gabung.';
+    hint.textContent = 'Pasanganmu langsung bisa ikut dari sini.';
   }
 
   async function begin(site, url) {
@@ -187,14 +188,12 @@
     if (!picked) {
       picked = (session && session.site) || ['yt', 'bili'].find(k => state(k).people.length) || ['yt', 'bili'].find(k => SITES[k].here(tabUrl())) || '';
     }
-    $('viewHome').hidden = true;
-    $('viewNobar').hidden = false;
+    showView('viewNobar');
     renderApps();
     renderRoom();
   }
 
   $('btnNobar').addEventListener('click', openView);
-  $('btnBack').addEventListener('click', () => { $('viewNobar').hidden = true; $('viewHome').hidden = false; });
   document.querySelectorAll('.app').forEach(b => b.addEventListener('click', () => { picked = b.dataset.site; renderApps(); renderRoom(); }));
   document.querySelectorAll('.me button').forEach(b => b.addEventListener('click', () => {
     me = b.dataset.name;

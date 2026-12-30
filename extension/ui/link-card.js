@@ -41,7 +41,7 @@
     return img;
   }
 
-  // link: { url, title, desc, icon, image, sender, timestamp }; opts: { href: bool, meta: string }
+  // link: { url, title, desc, icon, image, sender, timestamp }; opts: { href: bool, big: bool, meta: string }
   function linkCard(link, opts = {}) {
     const u = parse(link.url);
     const isWeb = !!u && /^https?:$/.test(u.protocol);
@@ -50,7 +50,7 @@
     const yt = youtubeId(u);
     const shot = yt ? `https://i.ytimg.com/vi/${yt}/mqdefault.jpg` : web(link.image) ? link.image : '';
 
-    const card = el(opts.href && isWeb ? 'a' : 'div', 'card-link');
+    const card = el(opts.href && isWeb ? 'a' : 'div', 'card-link' + (opts.big ? ' big' : ''));
     if (opts.href && isWeb) {
       card.href = u.href;
       card.target = '_blank';
@@ -70,11 +70,12 @@
     const row = el('span', 'card-site');
     if (icon) row.append(image('', icon));
     row.append(el('span', 'site', site));
-    const meta = opts.meta !== undefined ? opts.meta : `${link.sender || 'Pasangan'}, ${when(link.timestamp)}`;
+    const meta = opts.meta !== undefined ? opts.meta : `${Array.from(link.sender || 'Pasangan').slice(0, 16).join('')}, ${when(link.timestamp)}`;
     if (meta) row.append(el('span', 'when', meta));
     body.append(row);
 
     card.append(pic, body);
+    if (opts.href && isWeb) card.append(el('span', 'card-open', 'Buka'));
     if (u) card.title = u.href;
     return card;
   }

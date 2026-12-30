@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sharink - Kirim Link Antar Perangkat",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Kirim tab dan nobar YouTube atau Bilibili berdua, cukup dengan satu kode pasangan.",
   "permissions": [
     "storage",

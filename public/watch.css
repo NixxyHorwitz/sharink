@@ -50,7 +50,7 @@
 }
 
 .join .btn-block {
-  min-height: 42px;
+  min-height: 46px;
   margin-top: 14px;
   font-size: 15px;
 }
@@ -236,8 +236,8 @@
 .ctrl-btn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -261,8 +261,8 @@
 }
 
 .ctrl-main {
-  width: 42px;
-  height: 42px;
+  width: 50px;
+  height: 50px;
   background: var(--rose);
   color: #fff;
 }
@@ -272,8 +272,8 @@
 }
 
 .ctrl-main .i {
-  width: 20px;
-  height: 20px;
+  width: 23px;
+  height: 23px;
 }
 
 .ctrl-main .i-pause,
@@ -433,8 +433,8 @@
 .queue-remove {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
   padding: 0;
   border: 0;
@@ -481,12 +481,12 @@
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  min-height: 26px;
+  min-height: 30px;
   padding: 0 10px;
   border: 0;
   border-radius: 99px;
   background: var(--soft);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -501,7 +501,7 @@
 }
 
 .member-chip.transferable {
-  min-height: 30px;
+  min-height: 36px;
   padding-right: 4px;
 }
 
@@ -790,13 +790,13 @@
 }
 
 .react-bar button {
-  flex: 1 0 30px;
-  height: 34px;
+  flex: 1 0 32px;
+  height: 38px;
   padding: 0;
   border: 0;
   border-radius: 10px;
   background: none;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1;
   transition: background-color 0.15s;
   touch-action: manipulation;
@@ -819,8 +819,8 @@
 .sb-mute {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   padding: 0;
   border: 0;
@@ -845,14 +845,14 @@
 
 .chat-form input[type="text"] {
   flex: 1;
-  height: 38px;
+  height: 42px;
 }
 
 .chat-send {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
   padding: 0;
   border: 0;
@@ -923,7 +923,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: 46px;
+  min-height: 52px;
   padding: 4px 2px;
   border: 0;
   border-radius: 9px;
@@ -1204,7 +1204,7 @@
   }
 
   #btnInvite {
-    width: 38px;
+    width: 42px;
     padding: 0;
     gap: 0;
     font-size: 0;

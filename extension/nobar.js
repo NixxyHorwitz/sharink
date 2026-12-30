@@ -359,15 +359,15 @@
         :focus-visible { outline: 3px solid rgba(214,51,108,.5); outline-offset: 2px; }
         svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         button { font: inherit; border: 0; cursor: pointer; color: inherit; }
-        .panel { width: 272px; background: #fffbfc; color: #4d1a32; border-radius: 20px; overflow: hidden;
+        .panel { width: 290px; background: #fffbfc; color: #4d1a32; border-radius: 20px; overflow: hidden;
           box-shadow: 0 18px 50px -12px rgba(120,30,70,.55), 0 0 0 1px #f8c8d6; display: flex; flex-direction: column; font-size: 13px; font-weight: 500; line-height: 1.4; }
         .head { display: flex; align-items: center; gap: 4px; padding: 7px 6px 0 12px; }
         .head b { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .head button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 10px; background: none; color: #85495f; }
+        .head button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 10px; background: none; color: #85495f; }
         .head button:hover { background: #ffe0e9; color: #4d1a32; }
         .info { padding: 0 12px 8px; font-size: 12px; color: #85495f; border-bottom: 1px solid #f8c8d6; }
         .people { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-        .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 9px; border-radius: 99px; background: #ffe0e9; color: #4d1a32; font-size: 13px; font-weight: 700; }
+        .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 11px; border-radius: 99px; background: #ffe0e9; color: #4d1a32; font-size: 13px; font-weight: 700; }
         .chip.host::after { content: "host"; background: #ffc7d7; color: #4d1a32; border-radius: 99px; padding: 0 7px; font-size: 11px; }
         button.chip:hover { background: #ffc7d7; }
         .list { height: min(168px, 26vh); overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px 4px; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; scrollbar-color: #f8c8d6 transparent; }
@@ -381,13 +381,13 @@
         @keyframes in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
         .typing { height: 16px; padding: 0 12px; font-size: 11px; color: #85495f; }
         .emojis { display: flex; justify-content: space-between; padding: 0 8px; }
-        .emojis button { background: none; font-size: 17px; width: 38px; height: 30px; padding: 0; border-radius: 10px; }
+        .emojis button { background: none; font-size: 19px; width: 42px; height: 36px; padding: 0; border-radius: 10px; }
         .emojis button:hover { background: #ffe0e9; }
         form { display: flex; gap: 8px; padding: 4px 8px 8px; margin: 0; }
-        input { flex: 1; min-width: 0; height: 34px; font: inherit; color: #4d1a32; background: #fff; border: 1.5px solid #f8c8d6; border-radius: 12px; padding: 0 13px; outline: none; }
+        input { flex: 1; min-width: 0; height: 40px; font: inherit; color: #4d1a32; background: #fff; border: 1.5px solid #f8c8d6; border-radius: 12px; padding: 0 13px; outline: none; }
         input::placeholder { color: #85495f; opacity: .85; }
         input:focus, input:focus-visible { outline: none; border-color: #d6336c; }
-        form button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; flex-shrink: 0; background: #d6336c; color: #fff; border-radius: 12px; }
+        form button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; flex-shrink: 0; background: #d6336c; color: #fff; border-radius: 12px; }
         form button:hover { background: #b32157; }
         .pill { font-family: "Sharink Jakarta", system-ui, "Segoe UI", sans-serif; display: flex; align-items: center; gap: 8px; margin-left: auto; height: 36px; padding: 0 14px; border-radius: 99px; color: #4d1a32; font-size: 14px; font-weight: 700;
           background: #fffbfc; box-shadow: 0 10px 30px -8px rgba(120,30,70,.55), 0 0 0 1px #f8c8d6; }

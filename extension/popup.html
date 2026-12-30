@@ -14,58 +14,80 @@
   <!-- Main view -->
   <div id="viewHome">
     <header class="top">
-      <img src="couple.jpg" alt="Fahri dan Jihan">
-      <h1 aria-label="Fahri dan Jihan">Fahri<svg class="i"><use href="ui/icons.svg#heart"/></svg>Jihan</h1>
+      <button type="button" class="photo" data-photo="couple.jpg" title="Lihat foto utuh"><img src="couple.jpg" alt="Fahri dan Jihan"></button>
+      <div class="us">
+        <button type="button" data-photo="fahri.jpg" title="Lihat foto Fahri"><img src="fahri.jpg" alt="">Fahri</button>
+        <svg class="i love"><use href="ui/icons.svg#heart"/></svg>
+        <button type="button" data-photo="jihan.jpg" title="Lihat foto Jihan">Jihan<img src="jihan.jpg" alt=""></button>
+      </div>
     </header>
-    <button type="button" id="btnUpdate" class="update-bar" hidden></button>
 
     <main>
       <section class="this-tab">
         <div id="currentTab"></div>
         <div class="actions">
-          <button type="button" id="btnSendCurrentTab" class="btn btn-main"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim tab ini</button>
+          <button type="button" id="btnSendCurrentTab" class="btn btn-main"><svg class="i"><use href="ui/icons.svg#send"/></svg><span>Kirim tab ini</span></button>
           <button type="button" id="btnNobar" class="btn btn-blush"><svg class="i"><use href="ui/icons.svg#film"/></svg>Nobar</button>
         </div>
         <button type="button" id="nobarLive" class="live" hidden></button>
         <p id="sendFeedback" class="feedback" role="status"></p>
       </section>
 
-      <section class="history">
-        <div class="tabs">
-          <button type="button" id="tabReceivedBtn" class="active">Diterima <span id="receivedCount">0</span></button>
-          <button type="button" id="tabSentBtn">Terkirim <span id="sentCount">0</span></button>
-        </div>
-        <div id="historyList" class="history-list"></div>
-      </section>
-
-      <details class="more">
-        <summary>Kode: <b id="codeNow">…</b><span>Ganti kode, kirim link lain</span></summary>
-        <label class="label" for="inputPairCode">Kode pasangan (harus sama di kedua laptop)</label>
+      <section class="code">
+        <div class="code-head"><label class="label" for="inputPairCode">Kode pasangan</label><span id="pairStatus" class="pair-status" role="status"></span></div>
         <div class="row">
           <input type="text" id="inputPairCode" class="code-input" placeholder="FAHRI-JIHAN" spellcheck="false" autocomplete="off">
           <button type="button" id="btnRandomCode" class="btn btn-icon" title="Buat kode baru" aria-label="Buat kode baru"><svg class="i"><use href="ui/icons.svg#shuffle"/></svg></button>
           <button type="button" id="btnSavePairCode" class="btn">Simpan</button>
         </div>
-        <p id="pairStatus" class="pair-status" role="status"></p>
-        <label class="label" for="manualUrlInput">Kirim link lain</label>
-        <form class="row" id="manualForm" novalidate>
-          <input type="url" id="manualUrlInput" placeholder="https://">
-          <button type="submit" class="btn">Kirim</button>
-        </form>
-      </details>
+      </section>
+
+      <section class="history">
+        <div class="tabs">
+          <button type="button" data-tab="received" class="active">Diterima <span class="receivedCount">0</span></button>
+          <button type="button" data-tab="sent">Terkirim <span class="sentCount">0</span></button>
+          <button type="button" id="btnAll" class="all" hidden>Lihat semua</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
     </main>
 
     <footer>
       <span class="status" id="connectionStatus"><span class="status-dot"></span><span id="connectionBadge">Menghubungkan…</span></span>
+      <button type="button" id="btnUpdate" hidden></button>
       <button type="button" id="btnCheckUpdate" title="Cek versi baru"></button>
       <button type="button" id="btnOpenOptions" title="Pengaturan" aria-label="Pengaturan"><svg class="i"><use href="ui/icons.svg#gear"/></svg></button>
     </footer>
   </div>
 
+  <!-- One photo, whole -->
+  <button type="button" id="photoView" class="photo-view" title="Tutup" hidden><img alt=""></button>
+
+  <!-- Every link, and sending another one -->
+  <div id="viewAll" hidden>
+    <header class="bar">
+      <button type="button" class="back" aria-label="Kembali"><svg class="i"><use href="ui/icons.svg#left"/></svg></button>
+      <h2>Semua link</h2>
+    </header>
+    <main>
+      <form class="row" id="manualForm" novalidate>
+        <input type="url" id="manualUrlInput" placeholder="Kirim link lain: https://" aria-label="Kirim link lain">
+        <button type="submit" class="btn btn-main">Kirim</button>
+      </form>
+      <section>
+        <div class="tabs">
+          <button type="button" data-tab="received" class="active">Diterima <span class="receivedCount">0</span></button>
+          <button type="button" data-tab="sent">Terkirim <span class="sentCount">0</span></button>
+        </div>
+        <div id="allList" class="history-list scroll"></div>
+      </section>
+    </main>
+  </div>
+
   <!-- Watch together -->
   <div id="viewNobar" hidden>
     <header class="bar">
-      <button type="button" id="btnBack" aria-label="Kembali"><svg class="i"><use href="ui/icons.svg#left"/></svg></button>
+      <button type="button" class="back" aria-label="Kembali"><svg class="i"><use href="ui/icons.svg#left"/></svg></button>
       <h2>Mau nobar di mana?</h2>
     </header>
     <main>

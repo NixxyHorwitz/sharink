@@ -27,43 +27,21 @@ const bannerImg = document.getElementById('bannerImg');
 const avatarFahri = document.getElementById('avatarFahri');
 const avatarJihan = document.getElementById('avatarJihan');
 
-// Interactive banner photo switcher
-if (bannerImg) {
-  const images = ['couple.jpg', 'jihan.jpg', 'fahri.jpg'];
-  let currentIdx = 0;
-
-  bannerImg.addEventListener('click', () => {
-    currentIdx = (currentIdx + 1) % images.length;
-    bannerImg.style.opacity = '0.5';
-    setTimeout(() => {
-      bannerImg.src = images[currentIdx];
-      bannerImg.style.opacity = '1';
-    }, 120);
-    playBeep();
-  });
-
-  if (avatarFahri) {
-    avatarFahri.addEventListener('click', () => {
-      bannerImg.style.opacity = '0.5';
-      setTimeout(() => {
-        bannerImg.src = 'fahri.jpg';
-        bannerImg.style.opacity = '1';
-      }, 120);
-      playBeep();
-    });
-  }
-
-  if (avatarJihan) {
-    avatarJihan.addEventListener('click', () => {
-      bannerImg.style.opacity = '0.5';
-      setTimeout(() => {
-        bannerImg.src = 'jihan.jpg';
-        bannerImg.style.opacity = '1';
-      }, 120);
-      playBeep();
-    });
-  }
+// Photos: tap a portrait to show it, tap the big photo for the next one
+const photos = ['couple.jpg', 'fahri.jpg', 'jihan.jpg'];
+let photoAt = 0;
+function showPhoto(i) {
+  photoAt = i % photos.length;
+  bannerImg.style.opacity = '0.4';
+  setTimeout(() => {
+    bannerImg.src = photos[photoAt];
+    bannerImg.classList.toggle('whole', photoAt !== 0);
+    bannerImg.style.opacity = '1';
+  }, 120);
 }
+bannerImg.addEventListener('click', () => showPhoto(photoAt + 1));
+avatarFahri.addEventListener('click', () => showPhoto(photoAt === 1 ? 0 : 1));
+avatarJihan.addEventListener('click', () => showPhoto(photoAt === 2 ? 0 : 2));
 
 // Initialize UI
 if (currentPairCode) {

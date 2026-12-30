@@ -36,91 +36,75 @@ body {
   width: auto;
 }
 
-/* Photo */
+/* Photo: nothing on top of it, the two of you named below */
 .photo {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  height: clamp(150px, 46vw, 250px);
   border-radius: 18px;
-  background: var(--blush);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
-.photo-img {
+.photo-frame {
+  position: relative;
+  flex: 1;
+  aspect-ratio: 16 / 10;
+  background: var(--soft);
+}
+
+.photo-frame img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center 28%;
   cursor: pointer;
   transition: opacity 0.2s;
 }
 
-.photo::after {
-  content: "";
-  position: absolute;
-  inset: 55% 0 0;
-  background: linear-gradient(to top, rgba(77, 20, 48, 0.85), rgba(77, 20, 48, 0));
-  pointer-events: none;
+/* The portraits are upright: show them whole instead of cutting the head off */
+.photo-frame img.whole {
+  object-fit: contain;
 }
 
-.photo-foot {
-  position: absolute;
-  inset: auto 12px 10px 14px;
-  z-index: 1;
+.us {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 18px);
+  padding: 8px;
+  font-size: 20px;
+}
+
+.us button {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  color: #fff;
-  pointer-events: none;
-}
-
-.photo h1 {
-  font-size: clamp(22px, 6vw, 34px);
-  letter-spacing: -0.04em;
-}
-
-.photo h1 .i {
-  width: 0.62em;
-  height: 0.62em;
-  margin: 0 0.04em;
-  color: #ff8fb1;
-}
-
-.photo-picks {
-  display: flex;
-  flex-shrink: 0;
-  pointer-events: auto;
-}
-
-.photo-picks button {
-  width: 40px;
-  height: 40px;
   padding: 0;
-  overflow: hidden;
-  border: 2.5px solid #fff;
+  border: 0;
+  background: none;
+  font-weight: 800;
+}
+
+.us button img {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--blush);
   border-radius: 50%;
-  background: var(--blush);
-  transition: transform 0.18s;
-}
-
-/* Two linked rings, one for each of you */
-.photo-picks button + button {
-  margin-left: -9px;
-  border-color: var(--blush-deep);
-}
-
-.photo-picks button:hover {
-  transform: translateY(-3px);
-  z-index: 1;
-}
-
-.photo-picks img {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
-  display: block;
+  object-position: center 34%;
+}
+
+.us #avatarJihan img {
+  object-position: 80% 40%;
+}
+
+.us .i {
+  width: 28px;
+  height: 28px;
+  color: var(--rose);
 }
 
 /* Send */
@@ -212,8 +196,9 @@ body {
 }
 
 .links {
-  max-height: 300px;
+  max-height: calc(5 * 60px);
   overflow-y: auto;
+  scroll-snap-type: y mandatory;
 }
 
 .link {
@@ -221,7 +206,8 @@ body {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
-  padding: 3px 1px;
+  padding: 3px 0;
+  scroll-snap-align: start;
 }
 
 .links-empty {
@@ -307,18 +293,18 @@ body {
 }
 
 /* Phone held sideways: use the width instead of the height */
-@media (min-width: 640px) {
+@media (min-width: 780px) {
   .home {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .photo {
-    height: auto;
-    min-height: 200px;
+  /* Photo on the left, everything to do beside it */
+  .home {
+    grid-template-rows: 1fr auto;
   }
 
-  .watch-tile {
-    grid-column: 1 / -1;
+  .photo {
+    grid-row: 1 / span 2;
   }
 }
 
@@ -334,23 +320,6 @@ body {
   .home {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     gap: 14px;
-  }
-
-  .photo {
-    min-height: 300px;
-  }
-
-  .photo h1 {
-    font-size: 38px;
-  }
-
-  .photo-foot {
-    inset: auto 18px 16px 20px;
-  }
-
-  .photo-picks button {
-    width: 48px;
-    height: 48px;
   }
 
   .send {

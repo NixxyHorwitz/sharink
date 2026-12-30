@@ -2,7 +2,7 @@
 
 body {
   position: relative;
-  width: 352px;
+  width: 400px;
   font-size: 13px;
   overflow-x: hidden;
   background: var(--bg); /* no pattern behind such small text */
@@ -11,58 +11,100 @@ body {
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px;
+  gap: 10px;
+  padding: 10px 12px;
 }
 
-/* Photo: both faces whole, names in the night sky between them */
-.top {
-  position: relative;
-  height: 128px;
-  overflow: hidden;
-  background: #0b0a0e;
+/* The photo of you two, with nothing on top of it */
+.photo {
+  display: block;
+  width: 100%;
+  height: 186px;
+  padding: 0;
+  border: 0;
+  background: var(--blush);
+  cursor: zoom-in;
 }
 
-.top img {
+.photo img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 24%;
+  object-position: center 25%; /* both heads whole, from hair to chin */
 }
 
-.top h1 {
-  position: absolute;
-  top: 10px;
-  left: 50.5%;
-  transform: translateX(-50%);
+.us {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  font-size: 18px;
-  line-height: 1.05;
-  color: #fff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  background: var(--soft);
 }
 
-.top h1 .i {
-  width: 12px;
-  height: 12px;
-  margin: 2px 0 1px;
-  color: #ff8fb1;
+.us button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  cursor: zoom-in;
 }
 
-.update-bar {
+.us img {
+  width: 42px;
+  height: 42px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.us [data-photo="fahri.jpg"] img {
+  object-position: center 34%;
+}
+
+.us [data-photo="jihan.jpg"] img {
+  object-position: 80% 40%;
+}
+
+.love {
+  width: 24px;
+  height: 24px;
+  color: var(--rose);
+  animation: beat 1.6s ease-in-out infinite;
+}
+
+@keyframes beat {
+  0%, 40%, 100% { transform: scale(1); }
+  20% { transform: scale(1.2); }
+}
+
+/* Several notices at once: this row steps aside, the photo stays whole */
+.top.short .us {
+  display: none;
+}
+
+.photo-view {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: rgba(60, 18, 38, 0.94);
+  cursor: zoom-out;
+}
+
+.photo-view img {
   display: block;
   width: 100%;
-  min-height: 34px;
-  border: 0;
-  background: var(--blush);
-  font-weight: 700;
-}
-
-.update-bar:hover {
-  background: var(--blush-deep);
+  height: 100%;
+  object-fit: contain;
 }
 
 /* The open tab, exactly as the other side will see it */
@@ -79,12 +121,12 @@ main {
   gap: 8px;
   width: 100%;
   margin-top: 8px;
-  padding: 7px 10px;
+  padding: 10px 12px;
   border: 1.5px solid var(--rose);
   border-radius: 10px;
   background: var(--surface);
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -119,88 +161,82 @@ main {
   font-size: 12px;
 }
 
-/* History */
-.tabs {
+/* Code */
+.code .label {
+  font-size: 13px;
+}
+
+.code-head {
   display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.tabs button {
-  min-height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 99px;
-  background: none;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.tabs button.active {
-  background: var(--soft);
-  color: var(--text);
-}
-
-.history-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  max-height: 196px;
-  margin: 0 -4px;
-  padding: 0 4px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-}
-
-.history-empty {
-  padding: 4px 0;
-  color: var(--muted);
-}
-
-/* Rarely needed: code, other link */
-.more summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  font-size: 12px;
-  color: var(--muted);
-  cursor: pointer;
-  list-style: none;
-}
-
-.more summary::-webkit-details-marker {
-  display: none;
-}
-
-.more summary b {
-  flex: 1;
-  color: var(--text);
-}
-
-.more summary span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.more .label {
-  margin-top: 10px;
-  font-size: 12px;
-}
-
-.more .btn:not(.btn-icon) {
-  padding: 0 12px;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .pair-status {
-  margin-top: 4px;
   font-size: 12px;
   color: var(--muted);
 }
 
 .pair-status:empty {
   display: none;
+}
+
+/* Links */
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.tabs button {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs button.active {
+  background: var(--blush);
+  color: var(--text);
+}
+
+.tabs .all {
+  margin-left: auto;
+  padding: 0 4px;
+  color: var(--rose);
+}
+
+.history-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+/* Exactly seven whole rows; scrolling always stops on a row */
+.history-list.scroll {
+  max-height: calc(7 * 60px - 6px);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.history-list.scroll > * {
+  scroll-snap-align: start;
+}
+
+.history-empty {
+  padding: 4px 0;
+  color: var(--muted);
 }
 
 footer {
@@ -219,8 +255,8 @@ footer .status {
 footer button {
   display: grid;
   place-items: center;
-  min-width: 30px;
-  height: 30px;
+  min-width: 34px;
+  height: 34px;
   padding: 0 6px;
   border: 0;
   border-radius: 8px;
@@ -228,6 +264,19 @@ footer button {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+
+footer #btnUpdate {
+  height: 32px;
+  padding: 0 14px;
+  background: var(--rose);
+  color: #fff;
+  font-weight: 700;
+}
+
+footer #btnUpdate:hover {
+  background: var(--rose-deep);
+  color: #fff;
 }
 
 footer button:hover,
@@ -247,8 +296,8 @@ footer button:hover,
 .bar button {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -326,7 +375,7 @@ footer button:hover,
 
 .now-thumb {
   position: relative;
-  aspect-ratio: 2.1;
+  aspect-ratio: 2.3;
   border-radius: 10px;
   overflow: hidden;
   background: var(--soft);
@@ -387,8 +436,8 @@ footer button:hover,
 }
 
 .room .btn-block {
-  min-height: 42px;
-  font-size: 14px;
+  min-height: 46px;
+  font-size: 15px;
 }
 
 .me {
@@ -407,12 +456,13 @@ footer button:hover,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 40px;
   padding: 0 12px 0 4px;
   border: 1.5px solid transparent;
   border-radius: 99px;
   background: none;
   font-weight: 700;
+  font-size: 13px;
 }
 
 .me button.picked {
@@ -422,8 +472,8 @@ footer button:hover,
 }
 
 .me img {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
 }
