@@ -14,7 +14,7 @@
       <span class="top-status" id="connectionStatus"><span class="status-dot"></span><span id="connectionBadge">Menghubungkan…</span></span>
       <button type="button" id="btnOpenOptions" class="top-btn" title="Pengaturan" aria-label="Pengaturan"><svg class="i"><use href="ui/icons.svg#gear"/></svg></button>
     </div>
-    <h1>Fahri &amp; Jihan</h1>
+    <h1 aria-label="Fahri dan Jihan">Fahri <svg class="i"><use href="ui/icons.svg#heart"/></svg> Jihan</h1>
   </header>
   <div id="heartsContainer" class="hearts" aria-hidden="true"></div>
 
@@ -22,9 +22,13 @@
 
   <main>
     <section class="tab-card">
-      <div id="currentTabTitle" class="tab-title">Memuat tab…</div>
-      <div id="currentTabUrl" class="tab-url">&nbsp;</div>
-      <button type="button" id="btnSendCurrentTab" class="btn btn-main btn-block"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim tab ini</button>
+      <div class="tab-row">
+        <div class="tab-text">
+          <div id="currentTabTitle" class="tab-title">Memuat tab…</div>
+          <div id="currentTabUrl" class="tab-url">&nbsp;</div>
+        </div>
+        <button type="button" id="btnSendCurrentTab" class="btn btn-main" title="Kirim tab ini"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim</button>
+      </div>
       <details class="manual">
         <summary>Kirim link lain</summary>
         <form class="row" id="manualForm" novalidate>
@@ -35,26 +39,26 @@
       <p id="sendFeedback" class="feedback" role="status"></p>
     </section>
 
-    <section class="nobar night">
+    <section class="nobar pink-card">
       <div class="nobar-head">
         <h2>Nobar Bilibili</h2>
         <input type="text" id="nobarName" maxlength="24" placeholder="Nama kamu" aria-label="Nama kamu" autocomplete="off" spellcheck="false">
       </div>
       <p id="nobarInfo" class="nobar-info" role="status">Memeriksa room…</p>
-      <button type="button" id="btnNobarStart" class="btn btn-cream btn-block" hidden><svg class="i"><use href="ui/icons.svg#play"/></svg>Nobar video ini</button>
-      <button type="button" id="btnNobarJoin" class="btn btn-cream btn-block" hidden><svg class="i"><use href="ui/icons.svg#link"/></svg>Gabung nobar</button>
+      <button type="button" id="btnNobarStart" class="btn btn-blush btn-block" hidden><svg class="i"><use href="ui/icons.svg#play"/></svg>Nobar video ini</button>
+      <button type="button" id="btnNobarJoin" class="btn btn-blush btn-block" hidden><svg class="i"><use href="ui/icons.svg#link"/></svg>Gabung nobar</button>
       <button type="button" id="btnNobarOpen" class="btn btn-block" hidden>Buka Bilibili</button>
       <button type="button" id="btnNobarStop" class="btn btn-block" hidden><svg class="i"><use href="ui/icons.svg#exit"/></svg>Keluar dari nobar</button>
     </section>
 
     <section class="pair">
-      <label class="label" for="inputPairCode">Kode pasangan</label>
+      <label class="label" for="inputPairCode">Kode pasangan <span>(harus sama di kedua laptop)</span></label>
       <div class="row">
         <input type="text" id="inputPairCode" class="code-input" placeholder="FAHRI-JIHAN" spellcheck="false" autocomplete="off">
         <button type="button" id="btnRandomCode" class="btn btn-icon" title="Buat kode baru" aria-label="Buat kode baru"><svg class="i"><use href="ui/icons.svg#shuffle"/></svg></button>
         <button type="button" id="btnSavePairCode" class="btn">Simpan</button>
       </div>
-      <p id="pairStatus" class="pair-status">Harus sama di kedua laptop.</p>
+      <p id="pairStatus" class="pair-status" role="status"></p>
     </section>
 
     <section class="history">

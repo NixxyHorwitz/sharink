@@ -2,14 +2,14 @@
 
 body {
   padding:
-    max(16px, env(safe-area-inset-top))
-    max(16px, env(safe-area-inset-right))
-    max(24px, env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
+    max(10px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
 }
 
 .page {
-  max-width: 1160px;
+  max-width: 980px;
   margin: 0 auto;
 }
 
@@ -18,26 +18,31 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .home {
   display: grid;
-  gap: 16px;
+  gap: 10px;
   grid-template-columns: minmax(0, 1fr);
 }
 
 .home h2 {
-  font-size: 22px;
+  font-size: 17px;
+}
+
+.row input {
+  flex: 1;
+  width: auto;
 }
 
 /* Photo */
 .photo {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border-radius: 24px;
-  background: var(--ink);
+  height: clamp(150px, 46vw, 250px);
+  border-radius: 18px;
+  background: var(--blush);
 }
 
 .photo-img {
@@ -46,7 +51,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center 22%;
   cursor: pointer;
   transition: opacity 0.2s;
 }
@@ -55,25 +60,32 @@ body {
   content: "";
   position: absolute;
   inset: 55% 0 0;
-  background: linear-gradient(to top, rgba(8, 20, 25, 0.88), rgba(8, 20, 25, 0));
+  background: linear-gradient(to top, rgba(77, 20, 48, 0.85), rgba(77, 20, 48, 0));
   pointer-events: none;
 }
 
 .photo-foot {
   position: absolute;
-  inset: auto 20px 18px 22px;
+  inset: auto 12px 10px 14px;
   z-index: 1;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   color: #fff;
   pointer-events: none;
 }
 
 .photo h1 {
-  font-size: clamp(30px, 4.6vw, 54px);
-  letter-spacing: -0.045em;
+  font-size: clamp(22px, 6vw, 34px);
+  letter-spacing: -0.04em;
+}
+
+.photo h1 .i {
+  width: 0.62em;
+  height: 0.62em;
+  margin: 0 0.04em;
+  color: #ff8fb1;
 }
 
 .photo-picks {
@@ -83,20 +95,20 @@ body {
 }
 
 .photo-picks button {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   overflow: hidden;
-  border: 3px solid var(--cream);
+  border: 2.5px solid #fff;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--blush);
   transition: transform 0.18s;
 }
 
-/* The two rings of the logo: cream for one, red for the other, linked */
+/* Two linked rings, one for each of you */
 .photo-picks button + button {
-  margin-left: -10px;
-  border-color: #ff4657;
+  margin-left: -9px;
+  border-color: var(--blush-deep);
 }
 
 .photo-picks button:hover {
@@ -115,24 +127,21 @@ body {
 .send {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 24px;
-  border-radius: 24px;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .send form {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
-.send form input {
-  margin-bottom: 14px;
-}
-
-.send .feedback {
-  margin-top: 8px;
+.send h2 {
+  margin-bottom: -4px;
 }
 
 .optional {
@@ -142,8 +151,8 @@ body {
 
 .pair {
   margin-top: auto;
-  padding-top: 18px;
-  border-top: 1.5px solid var(--line);
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 
 .pair-head {
@@ -152,77 +161,67 @@ body {
   gap: 8px;
 }
 
-.pair-count,
-.hint {
-  font-size: 13px;
+.pair-count {
+  flex-shrink: 0;
+  font-size: 12px;
   color: var(--muted);
 }
 
-.hint {
-  margin-top: 8px;
+.pair .btn:not(.btn-icon) {
+  padding: 0 12px;
 }
 
 /* Watch together */
 .watch-tile {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 24px;
-  border-radius: 24px;
-  background: var(--ink);
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--blush);
   color: var(--text);
   text-decoration: none;
 }
 
-.watch-tile-text {
-  flex: 1 1 260px;
-}
-
 .watch-tile strong {
   display: block;
-  margin-bottom: 4px;
-  font-size: 26px;
+  font-size: 17px;
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 .watch-tile-text span {
-  color: var(--muted);
-}
-
-.watch-tile:hover .btn-cream {
-  background: #fff3d6;
+  font-size: 13px;
+  color: #743650;
 }
 
 /* Received links */
 .inbox-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 16px;
-  margin-bottom: 8px;
+  gap: 12px;
+  margin-bottom: 4px;
 }
 
 .inbox,
 .install {
-  padding: 8px 6px;
+  padding: 4px;
 }
 
 .links {
-  max-height: 420px;
+  max-height: 300px;
   overflow-y: auto;
 }
 
 .link {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 0;
-  border-top: 1.5px solid var(--line);
+  gap: 6px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
 }
 
 .link-main {
@@ -249,49 +248,48 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .links-empty {
-  padding: 18px 0;
-  border-top: 1.5px solid var(--line);
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
   color: var(--muted);
 }
 
 /* Extension */
 .install {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
   align-self: start;
+  gap: 4px 12px;
 }
 
 .install p {
-  margin-top: 4px;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .install .btn {
-  background: var(--ink);
-  color: #fff;
+  background: var(--blush);
 }
 
 .install .btn:hover {
-  background: #1d3a45;
+  background: var(--blush-deep);
 }
 
 .install details {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
 }
 
 .install summary {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 36px;
+  min-height: 30px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   list-style: none;
@@ -311,91 +309,85 @@ body {
 
 .install ol {
   display: grid;
-  gap: 8px;
-  padding: 6px 0 4px 20px;
-}
-
-.install code {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--soft);
+  gap: 4px;
+  padding: 2px 0 4px 18px;
   font-size: 13px;
 }
 
-@media (max-width: 420px) {
-  .send,
-  .watch-tile {
-    padding: 20px;
-  }
+.install code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--soft);
+  font-size: 12px;
+}
 
-  .pair .row {
-    flex-wrap: wrap;
-  }
-
-  .pair .row input {
-    flex: 1 1 calc(100% - 52px);
-    width: auto;
-  }
-
-  .pair #btnJoin,
+@media (max-width: 360px) {
   .install .btn,
   .watch-tile .btn {
-    width: 100%;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .pair .optional,
+  .watch-tile-text span {
+    display: none;
   }
 }
 
-@media (min-width: 680px) {
-  .photo {
-    aspect-ratio: 16 / 9;
-  }
-}
-
-@media (min-width: 960px) {
-  body {
-    padding-top: 24px;
-  }
-
-  .topbar {
-    margin-bottom: 20px;
-  }
-
+/* Phone held sideways: use the width instead of the height */
+@media (min-width: 640px) {
   .home {
-    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .photo {
-    aspect-ratio: auto;
-    min-height: 470px;
-  }
-
-  .photo-foot {
-    inset: auto 28px 26px 30px;
-  }
-
-  .photo-picks button {
-    width: 60px;
-    height: 60px;
+    height: auto;
+    min-height: 200px;
   }
 
   .watch-tile {
     grid-column: 1 / -1;
-    padding: 30px 32px;
-  }
-
-  .watch-tile strong {
-    font-size: 32px;
-  }
-
-  .inbox,
-  .install {
-    padding: 14px 10px;
   }
 }
 
-input,
-.btn {
-  font-size: 15px;
+@media (min-width: 900px) {
+  body {
+    padding-top: 18px;
+  }
+
+  .topbar {
+    margin-bottom: 14px;
+  }
+
+  .home {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .photo {
+    min-height: 300px;
+  }
+
+  .photo h1 {
+    font-size: 38px;
+  }
+
+  .photo-foot {
+    inset: auto 18px 16px 20px;
+  }
+
+  .photo-picks button {
+    width: 48px;
+    height: 48px;
+  }
+
+  .send {
+    padding: 18px;
+  }
+
+  .watch-tile {
+    padding: 14px 18px;
+  }
 }
 
 /* No iOS zoom when focusing a field */

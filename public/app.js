@@ -311,6 +311,24 @@ function renderLinks() {
 }
 renderLinks();
 
+// Hearts from the send button once a link is on its way
+function heartBurst() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const from = btnSend.getBoundingClientRect();
+  for (let i = 0; i < 9; i++) {
+    const h = icon('heart');
+    h.classList.add('burst');
+    h.style.left = (from.left + from.width * Math.random()) + 'px';
+    h.style.top = (from.top + from.height * 0.3) + 'px';
+    h.style.width = h.style.height = (14 + Math.random() * 16) + 'px';
+    h.style.setProperty('--dx', Math.round(Math.random() * 80 - 40) + 'px');
+    h.style.setProperty('--r', Math.round(Math.random() * 60 - 30) + 'deg');
+    h.style.animationDelay = (i * 0.05) + 's';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 2000);
+  }
+}
+
 // Send Link
 document.getElementById('sendForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -352,7 +370,8 @@ document.getElementById('sendForm').addEventListener('submit', async (e) => {
       ...payload
     }));
     sendFeedback.className = 'feedback success';
-    sendFeedback.textContent = 'Link terkirim.';
+    sendFeedback.textContent = 'Terkirim ke kesayangan kamu.';
+    heartBurst();
     linkUrlInput.value = '';
     linkTitleInput.value = '';
     setTimeout(() => { sendFeedback.textContent = ''; }, 3000);
@@ -367,7 +386,8 @@ document.getElementById('sendForm').addEventListener('submit', async (e) => {
       const data = await res.json();
       if (data.success) {
         sendFeedback.className = 'feedback success';
-        sendFeedback.textContent = 'Link terkirim.';
+        sendFeedback.textContent = 'Terkirim ke kesayangan kamu.';
+    heartBurst();
         linkUrlInput.value = '';
         linkTitleInput.value = '';
         setTimeout(() => { sendFeedback.textContent = ''; }, 3000);

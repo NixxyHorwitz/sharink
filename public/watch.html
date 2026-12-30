@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id" class="night">
+<html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1a20">
+  <meta name="theme-color" content="#ffeef3">
   <title>Nonton bareng · Sharink</title>
   <link rel="icon" type="image/png" href="icon48.png">
   <link rel="stylesheet" href="ui/theme.css">
@@ -51,7 +51,7 @@
             <div class="sync-indicator" id="syncIndicator">Menyamakan waktu…</div>
             <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
             <div class="player-placeholder" id="placeholder">
-              <svg class="i"><use href="ui/icons.svg#film"/></svg>
+              <svg class="i"><use href="ui/icons.svg#heart"/></svg>
               <p>Belum ada video.<br>Tempel link YouTube di bawah untuk mulai.</p>
             </div>
             <button type="button" class="tap-overlay" id="tapOverlay" hidden>
@@ -73,15 +73,15 @@
             <p class="control-note" id="controlNote"></p>
           </section>
         </div>
-      </div>
 
-      <div class="watch-extra">
         <form class="load-form" id="loadForm">
           <input type="text" id="videoInput" placeholder="Tempel link YouTube" aria-label="Link YouTube" autocomplete="off" spellcheck="false">
           <button type="submit" class="btn btn-main host-only" id="btnPlayNow" title="Putar sekarang untuk semua"><svg class="i"><use href="ui/icons.svg#play"/></svg>Putar</button>
-          <button type="button" class="btn" id="btnQueue" title="Tambahkan ke antrean"><svg class="i"><use href="ui/icons.svg#plus"/></svg>Antrean</button>
+          <button type="button" class="btn" id="btnQueue" title="Tambahkan ke antrean"><svg class="i"><use href="ui/icons.svg#plus"/></svg><span>Antrean</span></button>
         </form>
+      </div>
 
+      <div class="watch-extra">
         <section class="queue">
           <div class="queue-head">
             <h2>Antrean</h2>
@@ -95,7 +95,7 @@
         <section class="room">
           <div class="room-row">
             <div class="room-code" id="roomCode" title="Kode room">-</div>
-            <button type="button" class="btn btn-cream" id="btnInvite"><svg class="i"><use href="ui/icons.svg#link"/></svg>Undang</button>
+            <button type="button" class="btn btn-blush" id="btnInvite"><svg class="i"><use href="ui/icons.svg#link"/></svg>Undang</button>
             <button type="button" class="btn btn-icon" id="btnLeave" title="Keluar room" aria-label="Keluar room"><svg class="i"><use href="ui/icons.svg#exit"/></svg></button>
           </div>
           <div class="members" id="membersList"></div>

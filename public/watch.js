@@ -576,7 +576,7 @@
   function colorFor(str) {
     let h = 0;
     for (const ch of String(str)) h = (h * 31 + ch.codePointAt(0)) % 360;
-    return `hsl(${h}, 68%, 74%)`;
+    return `hsl(${h}, 52%, 40%)`;
   }
 
   function initialOf(str) {

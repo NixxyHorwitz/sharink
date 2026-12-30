@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sharink - Kirim Link Antar Perangkat",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Kirim link sekejap dari satu browser ke browser di perangkat lain menggunakan Pair Code.",
   "permissions": [
     "storage",

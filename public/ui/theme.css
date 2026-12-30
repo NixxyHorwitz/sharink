@@ -1,6 +1,6 @@
 /* theme.css - shared look of the Sharink website and extension.
    Edit it here in public/ui/; scripts/build-extension.py copies it into extension/ui/.
-   Colours come from Fahri & Jihan's photo: night sky, cream railing, red neon. */
+   For Fahri & Jihan: soft pink, hearts, nothing heavy. */
 
 @font-face {
   font-family: "Plus Jakarta Sans";
@@ -9,38 +9,25 @@
   font-display: swap;
 }
 
+/* Soft pink everywhere: blush paper, berry text, rose for what matters most */
 :root {
-  --ink: #10242c;
-  --red: #d9283b;
-  --red-deep: #b91c2e;
-  --glow: #ff6b77;
-  --cream: #f4e3bf;
-  --ok: #1c8257;
+  --ink: #4d1a32;
+  --rose: #d6336c;
+  --rose-deep: #b32157;
+  --blush: #ffc7d7;
+  --blush-deep: #ffb3c9;
+  --ok: #1b7a52;
 
-  --bg: #e4ecee;
-  --surface: #fbfcfb;
+  --bg: #ffeef3;
+  --surface: #fffbfc;
   --field: #ffffff;
-  --soft: #dce7e9;
-  --line: #c6d4d7;
+  --soft: #ffe0e9;
+  --line: #f8c8d6;
   --text: var(--ink);
-  --muted: #4f656c;
-  --accent: var(--red);
-  --shadow: 0 1px 2px rgba(16, 36, 44, 0.06), 0 10px 30px -14px rgba(16, 36, 44, 0.28);
+  --muted: #85495f;
+  --accent: var(--rose);
+  --shadow: 0 1px 2px rgba(140, 40, 80, 0.06), 0 12px 32px -16px rgba(180, 50, 100, 0.35);
   color-scheme: light;
-}
-
-.night {
-  --bg: #0b1a20;
-  --surface: #132830;
-  --field: #0d1e25;
-  --soft: #1d3740;
-  --line: #28444d;
-  --text: #f3f0e7;
-  --muted: #a0b6bb;
-  --accent: var(--glow);
-  --ok: #4fc795;
-  --shadow: none;
-  color-scheme: dark;
 }
 
 *,
@@ -60,11 +47,11 @@ html {
 body {
   margin: 0;
   font-family: "Plus Jakarta Sans", system-ui, "Segoe UI", sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--text);
-  background: var(--bg);
+  background: var(--bg) url("hearts.svg") 0 0 / 240px;
 }
 
 h1,
@@ -108,8 +95,8 @@ button {
 
 /* Icons: <svg class="i"><use href="ui/icons.svg#name"/></svg> */
 .i {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
@@ -123,12 +110,12 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: 38px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -152,21 +139,31 @@ button {
 }
 
 .btn-main {
-  background: var(--red);
+  background: var(--rose);
   color: #fff;
 }
 
 .btn-main:hover {
-  background: var(--red-deep);
+  background: var(--rose-deep);
 }
 
-.btn-cream {
-  background: var(--cream);
-  color: var(--ink);
+.btn-blush {
+  background: var(--blush);
 }
 
-.btn-cream:hover {
-  background: #fff3d6;
+.btn-blush:hover {
+  background: var(--blush-deep);
+}
+
+/* On a pink card the button turns white */
+.pink-card .btn-blush,
+.pink-card .btn {
+  background: #fff;
+  color: var(--rose-deep);
+}
+
+.pink-card .btn:hover {
+  background: #fff3f7;
 }
 
 .btn-block {
@@ -174,7 +171,7 @@ button {
 }
 
 .btn-icon {
-  width: 44px;
+  width: 38px;
   padding: 0;
 }
 
@@ -199,8 +196,8 @@ button {
 /* Fields */
 .label {
   display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
+  margin-bottom: 4px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -208,10 +205,10 @@ input[type="text"],
 input[type="url"] {
   width: 100%;
   min-width: 0;
-  height: 44px;
-  padding: 0 14px;
+  height: 38px;
+  padding: 0 12px;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--field);
   color: var(--text);
   transition: border-color 0.15s;
@@ -247,9 +244,9 @@ input[type="url"]:focus-visible {
 .switch {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  font-size: 14px;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -278,7 +275,7 @@ input[type="url"]:focus-visible {
 }
 
 .switch input:checked {
-  background: var(--red);
+  background: var(--rose);
 }
 
 .switch input:checked::after {
@@ -289,18 +286,18 @@ input[type="url"]:focus-visible {
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
 }
 
 .status-dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #b9853a;
+  background: #c98a3c;
 }
 
 .status.connected {
@@ -315,8 +312,8 @@ input[type="url"]:focus-visible {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 20px;
+  gap: 8px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--text);
@@ -324,16 +321,20 @@ input[type="url"]:focus-visible {
 }
 
 .brand img {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   display: block;
 }
 
 .feedback {
-  min-height: 20px;
-  font-size: 14px;
+  min-height: 0;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
+}
+
+.feedback:empty {
+  display: none;
 }
 
 .feedback.success {
@@ -351,5 +352,39 @@ input[type="url"]:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hearts that float up when something is sent */
+.heart {
+  color: var(--rose);
+  fill: currentColor;
+  stroke: none;
+}
+
+.burst {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  color: var(--rose);
+  animation: burst 1.4s ease-out both;
+}
+
+@keyframes burst {
+  from { opacity: 0; transform: scale(0.4); }
+  20% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--dx, 0), -150px) rotate(var(--r, 0deg)) scale(1.1); }
+}
+
+/* Fingers need a little more room than a mouse */
+@media (pointer: coarse) {
+  .btn,
+  input[type="text"],
+  input[type="url"] {
+    min-height: 42px;
+  }
+
+  .btn-icon {
+    width: 42px;
   }
 }

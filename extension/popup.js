@@ -153,7 +153,7 @@ btnSendCurrentTab.addEventListener('click', async () => {
     btnSendCurrentTab.disabled = false;
     if (response?.success) {
       sendFeedback.className = 'feedback success';
-      sendFeedback.textContent = 'Terkirim ke pasanganmu.';
+      sendFeedback.textContent = 'Terkirim ke kesayangan kamu.';
       // Refresh sent list
       chrome.storage.local.get(['receivedLinks', 'sentLinks'], (res) => {
         updateHistory(res.receivedLinks || [], res.sentLinks || []);
@@ -181,7 +181,7 @@ manualForm.addEventListener('submit', (e) => {
     if (response?.success) {
       manualUrlInput.value = '';
       sendFeedback.className = 'feedback success';
-      sendFeedback.textContent = 'Terkirim ke pasanganmu.';
+      sendFeedback.textContent = 'Terkirim ke kesayangan kamu.';
       setTimeout(() => { sendFeedback.textContent = ''; }, 3000);
     } else {
       sendFeedback.className = 'feedback error';

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#e4ecee">
+  <meta name="theme-color" content="#ffeef3">
   <title>Sharink · Fahri &amp; Jihan</title>
   <link rel="icon" type="image/png" href="icon48.png">
   <link rel="stylesheet" href="ui/theme.css">
@@ -23,7 +23,7 @@
       <section class="photo">
         <img src="couple.jpg" alt="Fahri dan Jihan" id="bannerImg" class="photo-img">
         <div class="photo-foot">
-          <h1>Fahri &amp; Jihan</h1>
+          <h1 aria-label="Fahri dan Jihan">Fahri <svg class="i"><use href="ui/icons.svg#heart"/></svg> Jihan</h1>
           <div class="photo-picks">
             <button type="button" id="avatarFahri" title="Foto Fahri" aria-label="Tampilkan foto Fahri"><img src="fahri.jpg" alt=""></button>
             <button type="button" id="avatarJihan" title="Foto Jihan" aria-label="Tampilkan foto Jihan"><img src="jihan.jpg" alt=""></button>
@@ -34,34 +34,33 @@
       <section class="send">
         <h2>Kirim link</h2>
         <form id="sendForm" novalidate>
-          <label class="label" for="linkUrlInput">Link</label>
-          <input type="url" id="linkUrlInput" placeholder="https://" autocomplete="off" inputmode="url">
-          <label class="label" for="linkTitleInput">Pesan <span class="optional">(boleh kosong)</span></label>
-          <input type="text" id="linkTitleInput" placeholder="Lucu banget, tonton deh" autocomplete="off">
-          <button type="submit" id="btnSend" class="btn btn-main btn-block"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim link</button>
+          <input type="url" id="linkUrlInput" placeholder="Tempel link di sini" aria-label="Link" autocomplete="off" inputmode="url">
+          <div class="row">
+            <input type="text" id="linkTitleInput" placeholder="Pesan (boleh kosong)" aria-label="Pesan" autocomplete="off">
+            <button type="submit" id="btnSend" class="btn btn-main"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim</button>
+          </div>
           <p id="sendFeedback" class="feedback" role="status"></p>
         </form>
 
         <div class="pair">
           <div class="pair-head">
-            <label class="label" for="pairCodeInput">Kode pasangan</label>
+            <label class="label" for="pairCodeInput">Kode pasangan <span class="optional">(harus sama)</span></label>
             <span id="deviceCount" class="pair-count"></span>
           </div>
           <div class="row">
             <input type="text" id="pairCodeInput" class="code-input" value="FAHRI-JIHAN" autocomplete="off" spellcheck="false">
             <button type="button" id="btnGenerate" class="btn btn-icon" title="Buat kode baru" aria-label="Buat kode baru"><svg class="i"><use href="ui/icons.svg#shuffle"/></svg></button>
-            <button type="button" id="btnJoin" class="btn">Sambungkan</button>
+            <button type="button" id="btnJoin" class="btn">Sambung</button>
           </div>
-          <p class="hint">Kodenya harus sama di semua perangkat kalian.</p>
         </div>
       </section>
 
-      <a href="watch.html" class="watch-tile night">
+      <a href="watch.html" class="watch-tile pink-card">
         <span class="watch-tile-text">
           <strong>Nonton YouTube bareng</strong>
-          <span>Putar, jeda, dan ngobrol di waktu yang sama.</span>
+          <span>Berjauhan pun tetap di detik yang sama.</span>
         </span>
-        <span class="btn btn-cream"><svg class="i"><use href="ui/icons.svg#film"/></svg>Masuk room</span>
+        <span class="btn btn-blush"><svg class="i"><use href="ui/icons.svg#film"/></svg>Masuk room</span>
       </a>
 
       <section class="inbox">

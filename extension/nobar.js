@@ -313,47 +313,47 @@
       <style>
         * { box-sizing: border-box; font-family: "Sharink Jakarta", system-ui, "Segoe UI", sans-serif; }
         [hidden] { display: none !important; }
-        :focus-visible { outline: 3px solid rgba(255,107,119,.6); outline-offset: 2px; }
+        :focus-visible { outline: 3px solid rgba(214,51,108,.5); outline-offset: 2px; }
         svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         button { font: inherit; border: 0; cursor: pointer; color: inherit; }
-        .panel { width: 308px; background: #10242c; color: #f3f0e7; border-radius: 20px; overflow: hidden;
-          box-shadow: 0 18px 50px -12px rgba(0,0,0,.6), 0 0 0 1px #2b4852; display: flex; flex-direction: column; font-size: 14px; font-weight: 500; line-height: 1.45; }
-        .head { display: flex; align-items: center; gap: 4px; padding: 12px 10px 4px 16px; }
-        .head b { flex: 1; min-width: 0; font-size: 17px; font-weight: 800; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .head button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 10px; background: none; color: #a0b6bb; }
-        .head button:hover { background: #1d3740; color: #fff; }
-        .info { padding: 0 16px 12px; font-size: 13px; color: #a0b6bb; border-bottom: 1px solid #28444d; }
-        .people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-        .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 99px; background: #1d3740; color: #f3f0e7; font-size: 13px; font-weight: 700; }
-        .chip.host::after { content: "host"; background: #f4e3bf; color: #10242c; border-radius: 99px; padding: 0 7px; font-size: 11px; }
-        button.chip:hover { background: #2b4c57; }
-        .list { height: 214px; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 6px; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; scrollbar-color: #28444d transparent; }
-        .empty { margin: auto; color: #a0b6bb; text-align: center; }
-        .msg { max-width: 86%; align-self: flex-start; background: #1d3740; border-radius: 15px 15px 15px 5px; padding: 7px 12px; overflow-wrap: anywhere; }
-        .msg.mine { align-self: flex-end; background: #d9283b; color: #fff; border-radius: 15px 15px 5px 15px; }
-        .msg.fail { background: none; color: #ff6b77; box-shadow: inset 0 0 0 1.5px #ff6b77; }
-        .msg small { display: block; font-size: 12px; font-weight: 700; color: #f4e3bf; }
-        .sys { align-self: center; text-align: center; font-size: 12px; color: #a0b6bb; padding: 6px 4px; overflow-wrap: anywhere; }
+        .panel { width: 272px; background: #fffbfc; color: #4d1a32; border-radius: 20px; overflow: hidden;
+          box-shadow: 0 18px 50px -12px rgba(120,30,70,.55), 0 0 0 1px #f8c8d6; display: flex; flex-direction: column; font-size: 13px; font-weight: 500; line-height: 1.4; }
+        .head { display: flex; align-items: center; gap: 4px; padding: 7px 6px 0 12px; }
+        .head b { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .head button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 10px; background: none; color: #85495f; }
+        .head button:hover { background: #ffe0e9; color: #4d1a32; }
+        .info { padding: 0 12px 8px; font-size: 12px; color: #85495f; border-bottom: 1px solid #f8c8d6; }
+        .people { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+        .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 9px; border-radius: 99px; background: #ffe0e9; color: #4d1a32; font-size: 13px; font-weight: 700; }
+        .chip.host::after { content: "host"; background: #ffc7d7; color: #4d1a32; border-radius: 99px; padding: 0 7px; font-size: 11px; }
+        button.chip:hover { background: #ffc7d7; }
+        .list { height: min(168px, 26vh); overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px 4px; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; scrollbar-color: #f8c8d6 transparent; }
+        .empty { margin: auto; color: #85495f; text-align: center; }
+        .msg { max-width: 86%; align-self: flex-start; background: #ffe0e9; border-radius: 15px 15px 15px 5px; padding: 5px 10px; overflow-wrap: anywhere; }
+        .msg.mine { align-self: flex-end; background: #d6336c; color: #fff; border-radius: 15px 15px 5px 15px; }
+        .msg.fail { background: none; color: #d6336c; box-shadow: inset 0 0 0 1.5px #d6336c; }
+        .msg small { display: block; font-size: 12px; font-weight: 700; color: #d6336c; }
+        .sys { align-self: center; text-align: center; font-size: 12px; color: #85495f; padding: 6px 4px; overflow-wrap: anywhere; }
         .new { animation: in .25s cubic-bezier(.2,.9,.3,1.2) both; }
         @keyframes in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
-        .typing { height: 20px; padding: 0 16px; font-size: 12px; color: #a0b6bb; }
+        .typing { height: 16px; padding: 0 12px; font-size: 11px; color: #85495f; }
         .emojis { display: flex; justify-content: space-between; padding: 0 8px; }
-        .emojis button { background: none; font-size: 20px; width: 44px; height: 38px; padding: 0; border-radius: 10px; }
-        .emojis button:hover { background: #1d3740; }
-        form { display: flex; gap: 8px; padding: 6px 12px 12px; margin: 0; }
-        input { flex: 1; min-width: 0; height: 42px; font: inherit; color: #f3f0e7; background: #0b1a20; border: 1.5px solid #28444d; border-radius: 12px; padding: 0 13px; outline: none; }
-        input::placeholder { color: #a0b6bb; opacity: .85; }
-        input:focus, input:focus-visible { outline: none; border-color: #ff6b77; }
-        form button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; flex-shrink: 0; background: #d9283b; color: #fff; border-radius: 12px; }
-        form button:hover { background: #b91c2e; }
-        .pill { font-family: "Sharink Jakarta", system-ui, "Segoe UI", sans-serif; display: flex; align-items: center; gap: 8px; margin-left: auto; height: 46px; padding: 0 18px; border-radius: 99px; color: #f3f0e7; font-size: 14px; font-weight: 700;
-          background: #10242c; box-shadow: 0 10px 30px -8px rgba(0,0,0,.6), 0 0 0 1px #2b4852; }
-        .pill:hover { background: #1d3740; }
-        .badge { background: #d9283b; color: #fff; border-radius: 99px; padding: 0 8px; font-size: 12px; line-height: 20px; }
-        .tap { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 12px 12px; min-height: 44px; border-radius: 12px; background: #f4e3bf; color: #10242c; font-weight: 700; }
-        .toast { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 300px; background: #f3f0e7; color: #10242c; padding: 10px 15px; border-radius: 12px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px -8px rgba(0,0,0,.6); }
+        .emojis button { background: none; font-size: 17px; width: 38px; height: 30px; padding: 0; border-radius: 10px; }
+        .emojis button:hover { background: #ffe0e9; }
+        form { display: flex; gap: 8px; padding: 4px 8px 8px; margin: 0; }
+        input { flex: 1; min-width: 0; height: 34px; font: inherit; color: #4d1a32; background: #fff; border: 1.5px solid #f8c8d6; border-radius: 12px; padding: 0 13px; outline: none; }
+        input::placeholder { color: #85495f; opacity: .85; }
+        input:focus, input:focus-visible { outline: none; border-color: #d6336c; }
+        form button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; flex-shrink: 0; background: #d6336c; color: #fff; border-radius: 12px; }
+        form button:hover { background: #b32157; }
+        .pill { font-family: "Sharink Jakarta", system-ui, "Segoe UI", sans-serif; display: flex; align-items: center; gap: 8px; margin-left: auto; height: 36px; padding: 0 14px; border-radius: 99px; color: #4d1a32; font-size: 14px; font-weight: 700;
+          background: #fffbfc; box-shadow: 0 10px 30px -8px rgba(120,30,70,.55), 0 0 0 1px #f8c8d6; }
+        .pill:hover { background: #ffe0e9; }
+        .badge { background: #d6336c; color: #fff; border-radius: 99px; padding: 0 8px; font-size: 12px; line-height: 20px; }
+        .tap { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 8px 8px; min-height: 36px; border-radius: 12px; background: #ffc7d7; color: #4d1a32; font-weight: 700; }
+        .toast { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 300px; background: #4d1a32; color: #fff; padding: 10px 15px; border-radius: 12px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px -8px rgba(120,30,70,.55); }
         .float { position: fixed; bottom: 18vh; font-size: 42px; text-align: center; pointer-events: none; animation: up 3s ease-out forwards; }
-        .float small { display: block; font-size: 12px; font-weight: 700; color: #fff; background: rgba(5,13,16,.7); border-radius: 99px; padding: 1px 8px; }
+        .float small { display: block; font-size: 12px; font-weight: 700; color: #fff; background: rgba(60,18,38,.75); border-radius: 99px; padding: 1px 8px; }
         @keyframes up { 10% { opacity: 1; } from { opacity: 0; } to { opacity: 0; transform: translateY(-45vh); } }
         @media (prefers-reduced-motion: reduce) { .new { animation: none; } }
       </style>
