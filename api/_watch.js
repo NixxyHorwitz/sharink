@@ -70,8 +70,82 @@ function clampPos(raw) {
   return Math.min(n, MAX_POS);
 }
 
+// YouTube: the plain 11-character id. Bilibili (bilibili.tv): "bili:video/<id>" or "bili:play/<season>[/<episode>]".
+const BILI_ID = /^bili:(video\/\d{4,24}|play\/\d{3,24}(\/\d{3,24})?)$/;
+
+function isBili(id) {
+  return BILI_ID.test(String(id || ''));
+}
+
 function validVideoId(id) {
-  return /^[A-Za-z0-9_-]{11}$/.test(String(id || ''));
+  return /^[A-Za-z0-9_-]{11}$/.test(String(id || '')) || isBili(id);
+}
+
+function biliIdFromUrl(raw) {
+  try {
+    const u = new URL(raw);
+    if (!/^(www\.|m\.)?bilibili\.tv$/.test(u.hostname)) return null;
+    const m = u.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?(video\/\d+|play\/\d+(?:\/\d+)?)/i);
+    const id = m ? 'bili:' + m[1].toLowerCase() : null;
+    return isBili(id) ? id : null;
+  } catch (e) { return null; }
+}
+
+// Share links from the Bilibili app look like https://bili.im/abc123. Only ever talks to bili.im.
+async function resolveBiliShort(link) {
+  let url = String(link || '');
+  for (let hop = 0; hop < 3; hop++) {
+    if (!/^https:\/\/bili\.im\/[A-Za-z0-9]{1,24}\/?$/.test(url)) return null;
+    let next;
+    try {
+      const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(3000) });
+      next = new URL(res.headers.get('location') || '', url).href;
+    } catch (e) { return null; }
+    const id = biliIdFromUrl(next);
+    if (id) return id;
+    url = next;
+  }
+  return null;
+}
+
+function cleanThumb(raw) {
+  const t = String(raw || '');
+  return /^https:\/\/[a-z0-9.-]+\.bstarstatic\.com\/[A-Za-z0-9/_.-]+$/.test(t) && t.length < 300 ? t : '';
+}
+
+function decodeEntities(t) {
+  const map = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  return t.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => {
+    if (e[0] !== '#') return map[e.toLowerCase()] || m;
+    const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+  });
+}
+
+async function fetchBiliInfo(videoId) {
+  try {
+    const res = await fetch('https://www.bilibili.tv/id/' + videoId.slice(5), {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Sharink)' },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (res.status === 404) return { error: 'Video Bilibili tidak ditemukan' };
+    if (!res.ok) return { title: '' };
+    const html = await res.text();
+    const og = (prop) => {
+      const m = html.match(new RegExp(`<meta[^>]+property="og:${prop}"[^>]+content="([^"]*)"`));
+      return m ? decodeEntities(m[1]) : '';
+    };
+    const title = cleanText(og('title').replace(/\s*[|-]\s*(bilibili|bstation).*$/i, ''), 120);
+    const info = { title, thumb: cleanThumb(og('image').split('?')[0]) };
+    // A series link without an episode may open a different one for each person: pin the first listed
+    if (/^bili:play\/\d+$/.test(videoId)) {
+      const ep = html.match(new RegExp(`/${videoId.slice(5)}/(\\d{3,24})`));
+      if (ep) info.videoId = `${videoId}/${ep[1]}`;
+    }
+    return info;
+  } catch (e) {
+    return { title: '' }; // blocked or slow: still allow the video
+  }
 }
 
 function newId(len = 8) {
@@ -187,7 +261,7 @@ function snapshot(room, data, since, extra = {}, rsince = 0) {
       at: data.state.at,
       by: data.state.by
     },
-    playlist: data.playlist.map(p => ({ id: p.id, videoId: p.videoId, title: p.title, by: p.by })),
+    playlist: data.playlist.map(p => ({ id: p.id, videoId: p.videoId, title: p.title, by: p.by, thumb: p.thumb || '' })),
     index: data.index,
     host,
     members,
@@ -215,6 +289,7 @@ function setCurrent(data, index, playing, pos, by) {
 
 // Looks up the title; also rejects videos whose owner disabled embedding.
 async function fetchVideoInfo(videoId) {
+  if (isBili(videoId)) return fetchBiliInfo(videoId);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 2500);
   try {
@@ -267,9 +342,14 @@ async function handleWatch({ method, query = {}, body = {} }) {
   // Network work happens before the atomic section
   let info = null;
   if (action === 'load' || action === 'add') {
-    if (!validVideoId(body.videoId)) return fail(400, 'ID video YouTube tidak valid');
+    if (!body.videoId && body.link) {
+      body.videoId = await resolveBiliShort(body.link);
+      if (!body.videoId) return fail(400, 'Link bili.im itu bukan link video');
+    }
+    if (!validVideoId(body.videoId)) return fail(400, 'Link video tidak valid');
     info = await fetchVideoInfo(body.videoId);
     if (info.error) return fail(400, info.error);
+    if (info.videoId) body.videoId = info.videoId;
   }
 
   let grantedKey = null;
@@ -360,8 +440,8 @@ async function handleWatch({ method, query = {}, body = {} }) {
 
       case 'add': {
         if (d.playlist.length >= MAX_PLAYLIST) return { error: 'Antrean penuh (maks 50 video)' };
-        d.playlist.push({ id: newId(6), videoId: body.videoId, title: info.title, by: name });
-        pushChat(d, { cid: '', name, text: `${name} menambahkan ke antrean: ${info.title || body.videoId}`, sys: true });
+        d.playlist.push({ id: newId(6), videoId: body.videoId, title: info.title, thumb: info.thumb || '', by: name });
+        pushChat(d, { cid: '', name, text: `${name} menambahkan ke antrean: ${info.title || (isBili(body.videoId) ? 'Video Bilibili' : body.videoId)}`, sys: true });
         if (!item) setCurrent(d, d.playlist.length - 1, isHost, 0, name);
         else d.v++; // queue changed: clients must refresh their list
         break;
@@ -370,9 +450,9 @@ async function handleWatch({ method, query = {}, body = {} }) {
       case 'load': {
         if (d.playlist.length >= MAX_PLAYLIST) return { error: 'Antrean penuh (maks 50 video)' };
         const at = item ? d.index + 1 : d.playlist.length;
-        d.playlist.splice(at, 0, { id: newId(6), videoId: body.videoId, title: info.title, by: name });
+        d.playlist.splice(at, 0, { id: newId(6), videoId: body.videoId, title: info.title, thumb: info.thumb || '', by: name });
         setCurrent(d, at, true, body.pos, name);
-        pushChat(d, { cid: '', name, text: `${name} memutar: ${info.title || body.videoId} 🎬`, sys: true });
+        pushChat(d, { cid: '', name, text: `${name} memutar: ${info.title || (isBili(body.videoId) ? 'Video Bilibili' : body.videoId)} 🎬`, sys: true });
         break;
       }
 
@@ -448,7 +528,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
         d.playlist = list
           .filter(p => p && validVideoId(p.videoId))
           .slice(0, MAX_PLAYLIST)
-          .map(p => ({ id: newId(6), videoId: p.videoId, title: cleanText(p.title, 120), by: cleanText(p.by, 24) || name }));
+          .map(p => ({ id: newId(6), videoId: p.videoId, title: cleanText(p.title, 120), thumb: cleanThumb(p.thumb), by: cleanText(p.by, 24) || name }));
         if (!d.playlist.length) return { error: 'Tidak ada yang bisa dipulihkan' };
         const idx = Math.max(0, Math.min(Number(body.index) || 0, d.playlist.length - 1));
         setCurrent(d, idx, !!body.playing, body.pos, name);

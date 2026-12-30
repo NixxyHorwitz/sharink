@@ -127,9 +127,9 @@ Jika hanya ingin mengirim link antarperangkat di jaringan WiFi rumah yang sama:
 
 ---
 
-## 🎬 4. Nonton YouTube Bareng
+## 🎬 4. Nonton YouTube & Bilibili Bareng
 
-Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube Bareng"** (atau langsung `/watch.html?room=KODE`).
+Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube & Bilibili Bareng"** (atau langsung `/watch.html?room=KODE`).
 
 1. Isi nama & kode room (tanpa login), klik **Gabung & Nonton**. Orang pertama yang masuk room otomatis jadi **host 👑**.
 2. **Host** mengatur play, pause, geser waktu, ⏮ prev & ⏭ next, memilih/menghapus video di antrean, dan **▶ Putar** langsung.
@@ -140,6 +140,14 @@ Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube Bareng"** (atau
 7. **🎵 Sound** (di bawah obrolan) membuka soundboard: 12 suara yang terdengar oleh semua orang di room, dengan volume/mute sendiri dan jeda 1,2 detik per orang supaya tidak di-spam.
    - Rekaman (tepuk tangan, ooh-ahh, drum roll, suit-suit, muach, krik krik) diambil dari Wikimedia Commons, semuanya Public Domain / CC0. Daftar sumbernya ada di panel "Sumber suara".
    - Efek kartun (ba dum tss, boing, wah wah wah, terompet, tada, deg-degan) dibuat langsung di browser dengan Web Audio.
+
+### Bilibili (bilibili.tv)
+
+- Tempel link `bilibili.tv/.../video/...`, `bilibili.tv/.../play/...` (anime), atau link bagikan `bili.im/...`. Link `bilibili.com` tidak didukung.
+- bilibili.tv tidak punya API pemutar, jadi sinkron otomatis memakai **ekstensi Sharink versi 1.1.0 ke atas** di tiap laptop. Skrip `extension/bili-embed.js` hanya aktif saat bilibili.tv dibuka di dalam halaman Sharink.
+- Tanpa ekstensi (termasuk HP), video tetap tampil dan halaman menunjukkan posisi room supaya bisa disamakan manual.
+- Aturan Bilibili tetap berlaku: iklan, konten Premium, dan judul yang wajib login.
+- Setelah mengubah folder `extension/`, buat ulang `public/sharink-extension.zip`.
 
 > **Penyimpanan (Upstash Redis):** sinkronisasi memakai HTTP polling ke `/api/watch`, jadi data room harus disimpan di tempat bersama. Isi environment variable `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` di Vercel (Settings &rarr; Environment Variables), lalu redeploy. Untuk lokal, taruh keduanya di file `.env` (sudah di-ignore git). Cek di `/api/health` &rarr; `watchStorage` harus `upstash`. **Jangan commit token ke repo.**
 
