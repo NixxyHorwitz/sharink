@@ -13,7 +13,7 @@
   <div class="watch-container">
     <header class="watch-header">
       <a href="./" class="back-link" aria-label="Kembali ke Sharink">&larr; <span class="back-text">Sharink</span></a>
-      <h1 class="watch-title">🎬 <span class="title-long">Nonton </span>Bareng</h1>
+      <h1 class="watch-title">🎬 <span class="title-long">Nonton YouTube </span>Bareng</h1>
       <div class="status-pill" id="statusPill">
         <span class="status-dot"></span>
         <span id="statusText">Belum gabung</span>
@@ -45,12 +45,11 @@
         <div class="player-card">
           <div class="player-frame">
             <div id="player"></div>
-            <iframe id="biliFrame" title="Pemutar Bilibili" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" hidden></iframe>
             <div class="sync-indicator" id="syncIndicator">⟳ Menyamakan…</div>
             <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
             <div class="player-placeholder" id="placeholder">
               <span class="placeholder-emoji">📺</span>
-              <p>Belum ada video. Tempel link YouTube atau Bilibili di bawah untuk mulai nonton bareng.</p>
+              <p>Belum ada video. Tempel link YouTube di bawah untuk mulai nonton bareng.</p>
             </div>
             <button type="button" class="tap-overlay" id="tapOverlay" hidden>
               <span>▶</span>
@@ -58,18 +57,6 @@
             </button>
           </div>
         </div>
-
-        <section class="card manual-sync" id="manualSync" hidden>
-          <div class="manual-row">
-            <span>Posisi room</span>
-            <strong class="manual-time" id="manualTime">⏸ 0:00</strong>
-            <form class="manual-form" id="manualForm" hidden>
-              <input type="text" id="manualInput" inputmode="numeric" placeholder="12:34" aria-label="Atur posisi room" autocomplete="off">
-              <button type="submit" class="btn btn-ghost">Atur</button>
-            </form>
-          </div>
-          <p>Video Bilibili belum bisa disinkronkan otomatis di perangkat ini, jadi samakan waktunya sendiri. Di laptop, pasang <a href="sharink-extension.zip" download>ekstensi Sharink terbaru</a> lalu muat ulang halaman. Kalau videonya tidak nyaman ditonton di sini, <a id="manualOpen" target="_blank" rel="noopener noreferrer">buka di Bilibili ↗</a>.</p>
-        </section>
 
         <section class="card control-card">
           <div class="now-row">
@@ -90,7 +77,7 @@
       <div class="watch-extra">
         <form class="card load-card" id="loadForm">
           <div class="input-group">
-            <input type="text" id="videoInput" placeholder="Tempel link YouTube atau Bilibili (bilibili.tv)…" autocomplete="off" spellcheck="false">
+            <input type="text" id="videoInput" placeholder="Tempel link YouTube… (youtube.com/watch?v=… / youtu.be/…)" autocomplete="off" spellcheck="false">
             <button type="submit" class="btn btn-primary host-only" id="btnPlayNow" title="Putar sekarang untuk semua">▶ Putar</button>
             <button type="button" class="btn btn-ghost" id="btnQueue" title="Tambahkan ke antrean">+ Antrean</button>
           </div>
@@ -102,7 +89,7 @@
             <span class="queue-count" id="queueCount"></span>
           </div>
           <ol class="queue-list" id="queueList">
-            <li class="queue-empty">Antrean kosong. Tempel link YouTube / Bilibili lalu klik + Antrean.</li>
+            <li class="queue-empty">Antrean kosong. Tempel link YouTube lalu klik + Antrean.</li>
           </ol>
         </section>
       </div>
@@ -180,7 +167,6 @@
   </div>
 
   <script src="soundboard.js"></script>
-  <script src="bili-player.js"></script>
   <script src="watch.js"></script>
 </body>
 </html>

@@ -127,9 +127,9 @@ Jika hanya ingin mengirim link antarperangkat di jaringan WiFi rumah yang sama:
 
 ---
 
-## 🎬 4. Nonton YouTube & Bilibili Bareng
+## 🎬 4. Nonton YouTube Bareng
 
-Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube & Bilibili Bareng"** (atau langsung `/watch.html?room=KODE`).
+Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube Bareng"** (atau langsung `/watch.html?room=KODE`).
 
 1. Isi nama & kode room (tanpa login), klik **Gabung & Nonton**. Orang pertama yang masuk room otomatis jadi **host 👑**.
 2. **Host** mengatur play, pause, geser waktu, ⏮ prev & ⏭ next, memilih/menghapus video di antrean, dan **▶ Putar** langsung.
@@ -141,15 +141,25 @@ Buka `https://sharink.vercel.app/` &rarr; klik **"Nonton YouTube & Bilibili Bare
    - Rekaman (tepuk tangan, ooh-ahh, drum roll, suit-suit, muach, krik krik) diambil dari Wikimedia Commons, semuanya Public Domain / CC0. Daftar sumbernya ada di panel "Sumber suara".
    - Efek kartun (ba dum tss, boing, wah wah wah, terompet, tada, deg-degan) dibuat langsung di browser dengan Web Audio.
 
-### Bilibili (bilibili.tv)
-
-- Tempel link `bilibili.tv/.../video/...`, `bilibili.tv/.../play/...` (anime), atau link bagikan `bili.im/...`. Link `bilibili.com` tidak didukung.
-- bilibili.tv tidak punya API pemutar, jadi sinkron otomatis memakai **ekstensi Sharink versi 1.1.0 ke atas** di tiap laptop. Skrip `extension/bili-embed.js` hanya aktif saat bilibili.tv dibuka di dalam halaman Sharink.
-- Tanpa ekstensi (termasuk HP), video tetap tampil dan halaman menunjukkan posisi room supaya bisa disamakan manual.
-- Aturan Bilibili tetap berlaku: iklan, konten Premium, dan judul yang wajib login.
-- Setelah mengubah folder `extension/`, buat ulang `public/sharink-extension.zip`.
-
 > **Penyimpanan (Upstash Redis):** sinkronisasi memakai HTTP polling ke `/api/watch`, jadi data room harus disimpan di tempat bersama. Isi environment variable `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` di Vercel (Settings &rarr; Environment Variables), lalu redeploy. Untuk lokal, taruh keduanya di file `.env` (sudah di-ignore git). Cek di `/api/health` &rarr; `watchStorage` harus `upstash`. **Jangan commit token ke repo.**
+
+---
+
+## 📺 5. Nobar Bilibili (lewat ekstensi)
+
+Nonton bareng langsung di situs `bilibili.tv`, jadi login dan Premium masing-masing tetap terpakai. Kedua laptop perlu ekstensi Sharink 1.2.0 ke atas dan Pair Code yang sama.
+
+1. Buka video di `bilibili.tv`, klik ikon Sharink &rarr; **Nobar video ini**. Kamu jadi host.
+2. Pasangan klik ikon Sharink &rarr; **Gabung nobar**. Videonya terbuka dan ikut sinkron.
+3. Host pindah video atau episode: pasangan otomatis ikut. Chat, reaksi, dan serah host ada di panel kecil di pojok.
+
+Room Bilibili terpisah dari room YouTube di web. Kodenya di `extension/nobar.js`, waktunya disimpan lewat `/api/watch`.
+
+## 🔄 6. Update ekstensi
+
+Ekstensi mengecek versi baru tiap 6 jam. Klik **Update** di popup; sekali saja pilih folder ekstensinya, setelah itu tinggal klik.
+
+Untuk merilis versi baru: naikkan `version` di `extension/manifest.json`, jalankan `python scripts/build-extension.py`, lalu deploy.
 
 ---
 

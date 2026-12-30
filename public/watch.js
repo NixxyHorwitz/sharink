@@ -41,12 +41,6 @@
   let player = null;
   let playerReady = false;
   let ytApiLoading = false;
-  let ytPlayer = null;        // YouTube
-  let ytReady = false;
-  let biliPlayer = null;      // Bilibili; `player` points at whichever one is in use
-  let usingBili = false;
-  let biliLoadedAt = 0;
-  const PS = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 }; // same as YT.PlayerState
   let loadedItemId = null;    // which queue item the player currently holds (tracked by us)
 
   let remote = null;          // { itemId, videoId, title, playing, pos, at, by }
@@ -128,20 +122,8 @@
         const m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})/);
         if (m) return m[1];
       }
-      if (host === 'bilibili.tv') {
-        const m = u.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?(video\/\d+|play\/\d+(?:\/\d+)?)/i);
-        if (m) return 'bili:' + m[1].toLowerCase();
-      }
     } catch (e) { /* not a URL */ }
     return null;
-  }
-
-  const isBili = (id) => String(id || '').startsWith('bili:');
-
-  // Share links from the Bilibili app (bili.im/abc) are resolved by the server
-  function parseBiliShort(raw) {
-    const m = String(raw || '').match(/(?:https?:\/\/)?bili\.im\/([A-Za-z0-9]{1,24})/);
-    return m ? 'https://bili.im/' + m[1] : null;
   }
 
   function parseStartTime(raw) {
@@ -343,7 +325,7 @@
   function saveLocal() {
     if (!isHost || !room || !remote || !remote.videoId) return;
     store.set(lastStorage(), JSON.stringify({
-      playlist: playlist.map(p => ({ videoId: p.videoId, title: p.title, thumb: p.thumb, by: p.by })),
+      playlist: playlist.map(p => ({ videoId: p.videoId, title: p.title, by: p.by })),
       index: currentIndex,
       itemId: remote.itemId,
       videoId: remote.videoId,
@@ -388,19 +370,18 @@
   }
 
   function createPlayer() {
-    if (ytPlayer) return;
-    ytPlayer = new YT.Player('player', {
+    if (player) return;
+    player = new YT.Player('player', {
       width: '100%',
       height: '100%',
       playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
       events: {
         onReady: () => {
-          ytReady = true;
+          playerReady = true;
           applyRemote();
         },
-        onStateChange: (e) => { if (!usingBili) onPlayerStateChange(e); },
+        onStateChange: onPlayerStateChange,
         onError: (e) => {
-          if (usingBili) return;
           const msgs = { 2: 'ID video tidak valid', 5: 'Video tidak bisa diputar di HTML5', 100: 'Video tidak ditemukan / privat', 101: 'Pemilik video melarang diputar di situs lain', 150: 'Pemilik video melarang diputar di situs lain' };
           toast('⚠️ ' + (msgs[e.data] || 'Video gagal diputar'));
           // The host skips a broken video automatically
@@ -410,57 +391,7 @@
     });
   }
 
-  // ---------- Bilibili player ----------
-  function getBiliPlayer() {
-    if (biliPlayer || !window.createBiliPlayer) return biliPlayer;
-    biliPlayer = window.createBiliPlayer({
-      frame: $('biliFrame'),
-      getTarget: () => ({ playing: !!(remote && remote.playing), pos: expectedPos(remote) }),
-      onStateChange: (e) => { if (usingBili) onPlayerStateChange(e); },
-      onControl: () => renderManual(),
-      onBlocked: () => { if (usingBili && remote && remote.playing) $('tapOverlay').hidden = false; }
-    });
-    return biliPlayer;
-  }
-
-  // Point `player` at the right one for the current video
-  function pickPlayer() {
-    if (remote && remote.videoId) {
-      const want = isBili(remote.videoId);
-      if (want !== usingBili) {
-        suppress(1500);
-        clearTimeout(autoplayTimer);
-        $('tapOverlay').hidden = true;
-        try { if (usingBili) biliPlayer.stopVideo(); else if (ytReady) ytPlayer.stopVideo(); } catch (e) { /* ignore */ }
-        usingBili = want;
-        loadedItemId = null;
-        lastTick = null;
-      }
-    }
-    player = usingBili ? getBiliPlayer() : ytPlayer;
-    playerReady = usingBili ? !!player : ytReady;
-    const showBili = usingBili && !!(remote && remote.videoId);
-    $('biliFrame').hidden = !showBili;
-    const yt = $('player');
-    if (yt) yt.hidden = showBili;
-  }
-
-  // Without the extension we can't touch Bilibili's player: show where the room is instead
-  function renderManual() {
-    const show = !!(usingBili && remote && remote.videoId && biliPlayer && !biliPlayer.controlled &&
-      loadedItemId === remote.itemId && nowMs() - biliLoadedAt > 7000);
-    $('manualSync').hidden = !show;
-    document.querySelector('.player-frame').classList.toggle('bili-manual', show);
-    if (!show) return;
-    const href = 'https://www.bilibili.tv/id/' + remote.videoId.slice(5);
-    if ($('manualOpen').href !== href) $('manualOpen').href = href;
-    $('manualTime').textContent = `${remote.playing ? '▶' : '⏸'} ${fmtTime(expectedPos(remote))}`;
-    $('manualForm').hidden = !isHost;
-  }
-
   function applyRemote() {
-    pickPlayer();
-    renderManual();
     if (!playerReady || !player) return;
     const s = remote;
     const hasVideo = !!(s && s.videoId);
@@ -483,7 +414,6 @@
       loadedItemId = s.itemId;
       suppress(3000);
       flashSync();
-      if (usingBili) biliLoadedAt = nowMs();
       if (s.playing) {
         player.loadVideoById({ videoId: s.videoId, startSeconds: exp });
         scheduleAutoplayCheck();
@@ -494,13 +424,10 @@
       return;
     }
 
-    // Bilibili still loading, or no extension: nothing to steer yet
-    if (usingBili && player.getPlayerState() === -1) return;
-
     // A host seek that happened since the last tick wins over the room state
     if (detectLocalSeek()) return;
 
-    const S = PS;
+    const S = YT.PlayerState;
     const st = player.getPlayerState();
     const cur = player.getCurrentTime() || 0;
     const localPlaying = st === S.PLAYING || st === S.BUFFERING;
@@ -532,18 +459,17 @@
 
   function scheduleAutoplayCheck() {
     clearTimeout(autoplayTimer);
-    if (usingBili) return; // the extension tells us when playback was blocked
     autoplayTimer = setTimeout(() => {
       if (!remote || !remote.playing || !player) return;
       const st = player.getPlayerState();
-      if (st !== PS.PLAYING && st !== PS.BUFFERING) {
+      if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING) {
         $('tapOverlay').hidden = false; // browser blocked autoplay
       }
     }, 2500);
   }
 
   function onPlayerStateChange(e) {
-    const S = PS;
+    const S = YT.PlayerState;
     if (e.data === S.PLAYING) $('tapOverlay').hidden = true;
     renderControls();
     if (isSuppressed() || !remote || !remote.videoId || loadedItemId !== remote.itemId) return;
@@ -576,7 +502,7 @@
   // Detect seeking (time jumps our own clock cannot explain). Host: push it. Member: tell them.
   function detectLocalSeek() {
     if (!playerReady || !player || !remote || !remote.videoId || loadedItemId !== remote.itemId) { lastTick = null; return false; }
-    const S = PS;
+    const S = YT.PlayerState;
     const st = player.getPlayerState();
     const cur = player.getCurrentTime() || 0;
     const t = nowMs();
@@ -1039,7 +965,7 @@
 
   function renderControls() {
     const has = !!(remote && remote.videoId);
-    $('nowTitle').textContent = has ? (remote.title || (isBili(remote.videoId) ? 'Video Bilibili' : 'Video YouTube')) : 'Belum ada video';
+    $('nowTitle').textContent = has ? (remote.title || 'Video YouTube') : 'Belum ada video';
 
     let line = '';
     if (has) {
@@ -1066,7 +992,7 @@
     if (!playlist.length) {
       const li = document.createElement('li');
       li.className = 'queue-empty';
-      li.textContent = 'Antrean kosong. Tempel link YouTube / Bilibili lalu klik + Antrean.';
+      li.textContent = 'Antrean kosong. Tempel link YouTube lalu klik + Antrean.';
       list.appendChild(li);
       return;
     }
@@ -1077,17 +1003,12 @@
       img.className = 'queue-thumb';
       img.loading = 'lazy';
       img.alt = '';
-      if (isBili(p.videoId)) {
-        img.referrerPolicy = 'no-referrer';
-        if (p.thumb) img.src = p.thumb;
-      } else {
-        img.src = `https://i.ytimg.com/vi/${p.videoId}/mqdefault.jpg`;
-      }
+      img.src = `https://i.ytimg.com/vi/${p.videoId}/mqdefault.jpg`;
       const meta = document.createElement('div');
       meta.className = 'queue-meta';
       const title = document.createElement('div');
       title.className = 'queue-title';
-      title.textContent = (i === currentIndex ? '▶ ' : `${i + 1}. `) + (p.title || (isBili(p.videoId) ? 'Video Bilibili' : p.videoId));
+      title.textContent = (i === currentIndex ? '▶ ' : `${i + 1}. `) + (p.title || p.videoId);
       const by = document.createElement('div');
       by.className = 'queue-by';
       by.textContent = `oleh ${p.by}`;
@@ -1200,14 +1121,10 @@
     async function submitVideo(action) {
       const raw = $('videoInput').value;
       const id = parseVideoId(raw);
-      const link = id ? null : parseBiliShort(raw);
-      if (!id && !link) {
-        toast(/bilibili\.com/i.test(raw) ? '⚠️ Pakai link dari bilibili.tv, bukan bilibili.com' : '⚠️ Link YouTube / Bilibili tidak dikenali');
-        return;
-      }
+      if (!id) { toast('⚠️ Link YouTube tidak dikenali'); return; }
       const btns = [$('btnPlayNow'), $('btnQueue')];
       btns.forEach(b => { b.disabled = true; });
-      const ok = await send(action, { ...(id ? { videoId: id } : { link }), pos: id && !isBili(id) ? parseStartTime(raw) : 0 });
+      const ok = await send(action, { videoId: id, pos: parseStartTime(raw) });
       btns.forEach(b => { b.disabled = false; });
       if (ok) {
         $('videoInput').value = '';
@@ -1230,19 +1147,6 @@
       if (playing) player.playVideo(); else player.pauseVideo();
       pushLocal(playing, pos);
     });
-    // Host without the extension: tell the room where the video is
-    $('manualForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const parts = $('manualInput').value.trim().split(/[:.]/).map(Number);
-      if (!parts.length || parts.length > 3 || parts.some(n => !Number.isInteger(n) || n < 0)) {
-        toast('⚠️ Tulis waktunya seperti 12:34');
-        return;
-      }
-      const pos = parts.reduce((sum, n) => sum * 60 + n, 0);
-      $('manualInput').value = '';
-      if (isHost && remote && remote.videoId) send('seek', { pos });
-    });
-    setInterval(renderManual, 1000);
     $('btnPrev').addEventListener('click', () => { if (isHost) send('prev'); });
     $('btnNext').addEventListener('click', () => { if (isHost) send('next'); });
 

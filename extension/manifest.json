@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sharink - Kirim Link Antar Perangkat",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Kirim link sekejap dari satu browser ke browser di perangkat lain menggunakan Pair Code.",
   "permissions": [
     "storage",
@@ -47,10 +47,9 @@
         "https://www.bilibili.tv/*"
       ],
       "js": [
-        "bili-embed.js"
+        "nobar.js"
       ],
-      "run_at": "document_end",
-      "all_frames": true
+      "run_at": "document_idle"
     }
   ]
 }

@@ -318,56 +318,6 @@
   display: none;
 }
 
-/* ---------- Manual sync (Bilibili without the extension) ---------- */
-/* Here the frame shows Bilibili's whole page, which needs more height than 16:9 on phones */
-@media (max-width: 767px) and (orientation: portrait) {
-  .player-frame.bili-manual {
-    aspect-ratio: auto;
-    height: min(62vh, 520px);
-  }
-}
-
-.manual-sync {
-  background: #fffbeb;
-  border-color: #fde68a;
-}
-
-.manual-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.manual-time {
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-  color: #b45309;
-}
-
-.manual-form {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.manual-form input[type="text"] {
-  width: 84px;
-}
-
-.manual-sync p {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #92400e;
-}
-
-.manual-sync a {
-  color: var(--primary-hover);
-  font-weight: 700;
-}
-
 /* ---------- Load form ---------- */
 .load-card .input-group {
   flex-wrap: wrap;

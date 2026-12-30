@@ -48,6 +48,8 @@
     <!-- Floating hearts animation canvas -->
     <div id="heartsContainer" class="hearts-container"></div>
 
+    <button id="btnUpdate" class="btn update-banner" hidden></button>
+
     <!-- Active Tab Send Card -->
     <section class="card active-tab-card">
       <div class="tab-preview">
@@ -62,6 +64,21 @@
         <span class="btn-text-content">Kirim Tab ke Pasangan</span>
       </button>
       <div id="sendFeedback" class="feedback-msg"></div>
+    </section>
+
+    <!-- Nobar Bilibili -->
+    <section class="card nobar-card">
+      <div class="nobar-head">
+        <span class="nobar-title">🎬 Nobar Bilibili</span>
+        <input type="text" id="nobarName" class="nobar-name" maxlength="24" placeholder="Nama kamu" aria-label="Nama kamu" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="nobarInfo" class="nobar-info">Memeriksa room…</div>
+      <div class="nobar-actions">
+        <button id="btnNobarStart" class="btn btn-love-gradient" hidden>▶ Nobar video ini</button>
+        <button id="btnNobarJoin" class="btn btn-nobar-join" hidden>💞 Gabung nobar</button>
+        <button id="btnNobarOpen" class="btn btn-nobar-join" hidden>Buka Bilibili</button>
+        <button id="btnNobarStop" class="btn btn-nobar-join" hidden>Keluar dari nobar</button>
+      </div>
     </section>
 
     <!-- Pair Code Bar (Compact Inline) -->
@@ -113,9 +130,11 @@
     <!-- Sweet Micro Footer -->
     <footer class="micro-footer">
       <span>Sharink &bull; Dibuat khusus dengan ❤️ untuk Fahri &amp; Jihan</span>
+      <button id="btnCheckUpdate" class="link-version" title="Cek update"></button>
     </footer>
   </div>
 
   <script src="popup.js"></script>
+  <script src="popup-nobar.js"></script>
 </body>
 </html>

@@ -282,6 +282,11 @@ async function getUrlForNotification(notificationId) {
 
 // ----------------- Notification Click Handlers -----------------
 chrome.notifications.onClicked.addListener(async (notificationId) => {
+  if (notificationId === 'sharink_update') {
+    chrome.tabs.create({ url: 'update.html' });
+    chrome.notifications.clear(notificationId);
+    return;
+  }
   const rawUrl = await getUrlForNotification(notificationId);
   const url = sanitizeOpenUrl(rawUrl);
   if (url) {
@@ -432,8 +437,76 @@ function showSendFeedback(success, label) {
   });
 }
 
+// ----------------- Update check (see update.js) -----------------
+async function checkUpdate() {
+  try {
+    const { updateCheckedAt = 0, updateNotified } = await chrome.storage.local.get(['updateCheckedAt', 'updateNotified']);
+    if (Date.now() - updateCheckedAt < 6 * 60 * 60 * 1000) return;
+    const { version } = await (await fetch('https://sharink.vercel.app/extension.json', { cache: 'no-store' })).json();
+    const newer = version.localeCompare(chrome.runtime.getManifest().version, undefined, { numeric: true }) > 0;
+    await chrome.storage.local.set({ updateCheckedAt: Date.now(), updateVersion: newer ? version : '' });
+    if (newer && updateNotified !== version) {
+      await chrome.storage.local.set({ updateNotified: version });
+      chrome.notifications.create('sharink_update', {
+        type: 'basic', iconUrl: 'icons/icon128.png', title: `Sharink ${version} tersedia`, message: 'Klik di sini untuk update.'
+      });
+    }
+  } catch (e) { /* offline: try again later */ }
+}
+
+// ----------------- Nobar Bilibili (see nobar.js) -----------------
+// Which tab is in which room. Kept in session storage: gone when the browser closes.
+const nobarKey = (tabId) => `nobar_${tabId}`;
+
+async function nobarGet(tabId) {
+  const key = nobarKey(tabId);
+  return (await chrome.storage.session.get(key))[key] || null;
+}
+
+async function nobarPatch(tabId, patch) {
+  const session = await nobarGet(tabId);
+  if (session) await chrome.storage.session.set({ [nobarKey(tabId)]: { ...session, ...patch } });
+}
+
+// Start in a given tab, or open the room's video (url) in a new one
+async function nobarStart({ tabId, url, session }) {
+  if (url) {
+    const tab = await chrome.tabs.create({ url: 'about:blank', active: true });
+    await chrome.storage.session.set({ [nobarKey(tab.id)]: session });
+    await chrome.tabs.update(tab.id, { url });
+    return { ok: true };
+  }
+  await chrome.storage.session.set({ [nobarKey(tabId)]: session });
+  try {
+    await chrome.tabs.sendMessage(tabId, { type: 'NOBAR_BEGIN', session });
+  } catch (e) {
+    await chrome.tabs.reload(tabId); // tab was opened before the extension was installed
+  }
+  return { ok: true };
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => { chrome.storage.session.remove(nobarKey(tabId)); });
+
+function handleNobar(msg, sender, sendResponse) {
+  const tabId = sender.tab ? sender.tab.id : msg.tabId;
+  const jobs = {
+    NOBAR_START: () => nobarStart(msg),
+    NOBAR_GET: async () => ({ session: await nobarGet(tabId) }),
+    NOBAR_KEY: () => nobarPatch(tabId, { hostKey: msg.hostKey }),
+    NOBAR_MIN: () => nobarPatch(tabId, { min: !!msg.min }),
+    NOBAR_STOP: async () => {
+      await chrome.storage.session.remove(nobarKey(tabId));
+      if (!sender.tab) await chrome.tabs.sendMessage(tabId, { type: 'NOBAR_END' }).catch(() => {});
+    }
+  };
+  if (!jobs[msg.type]) return false;
+  jobs[msg.type]().then(r => sendResponse(r || { ok: true })).catch(e => sendResponse({ ok: false, error: e.message }));
+  return true;
+}
+
 // ----------------- Message Listener from Popup/Options -----------------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (String(msg.type).startsWith('NOBAR_')) return handleNobar(msg, sender, sendResponse);
   if (msg.type === 'RECONNECT') {
     setupConnection();
     sendResponse({ success: true });
@@ -452,6 +525,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 // ----------------- Alarms for MV3 Service Worker KeepAlive -----------------
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'sharink_keepalive') {
+    checkUpdate();
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       setupConnection();
     } else {
@@ -463,4 +537,5 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 // Start connection on service worker launch
 setupConnection();
+checkUpdate();
 
