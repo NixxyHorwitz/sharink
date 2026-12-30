@@ -13,11 +13,12 @@ try {
 } catch (e) { /* no .env file */ }
 
 const { handleWatch, storageMode } = require('./api/_watch');
+const { saveLink, getLinks, makeLink, pollLinks } = require('./api/_storage');
 
 const PORT = process.env.PORT || 3000;
 
 // In-memory data store
-// rooms: Map<pairCode, { sockets: Set<WebSocket>, links: Array<Link>, lastActive: number }>
+// rooms: Map<pairCode, { sockets: Set<WebSocket>, lastActive: number }> (links live in api/_storage.js)
 const rooms = new Map();
 
 function getOrCreateRoom(rawCode) {
@@ -27,13 +28,28 @@ function getOrCreateRoom(rawCode) {
   if (!rooms.has(pairCode)) {
     rooms.set(pairCode, {
       sockets: new Set(),
-      links: [],
       lastActive: Date.now()
     });
   }
   const room = rooms.get(pairCode);
   room.lastActive = Date.now();
   return room;
+}
+
+// Push a link to the sockets connected to this instance; everyone else gets it by polling
+function broadcastLink(pairCode, link, except) {
+  const room = getOrCreateRoom(pairCode);
+  const msg = JSON.stringify({ type: 'RECEIVE_LINK', ...link });
+  let count = 0;
+  if (room) {
+    room.sockets.forEach((ws) => {
+      if (ws === except || ws.readyState !== WebSocket.OPEN) return;
+      if (link.senderId && ws.deviceId === link.senderId) return;
+      ws.send(msg);
+      count++;
+    });
+  }
+  return count;
 }
 
 // Clean up inactive rooms older than 24 hours
@@ -84,89 +100,45 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  const json = (status, data) => {
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(data));
+  };
+
   // REST API: POST /api/send
   if (pathname === '/api/send' && req.method === 'POST') {
     let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > 20000) req.destroy();
+    });
+    req.on('end', async () => {
+      let payload;
+      try { payload = JSON.parse(body || '{}') || {}; } catch (err) { return json(400, { success: false, error: 'Invalid JSON payload' }); }
+      if (!payload.pairCode || !payload.url) return json(400, { success: false, error: 'pairCode and url are required' });
       try {
-        const payload = JSON.parse(body || '{}');
-        const { id, pairCode, url, title, sender, senderId } = payload;
-
-        if (!pairCode || !url) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: 'pairCode and url are required' }));
-          return;
-        }
-
-        const room = getOrCreateRoom(pairCode);
-        const linkItem = {
-          id: id || ('link_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
-          url: url.trim(),
-          title: (title || '').trim() || url.trim(),
-          sender: (sender || 'Web').trim(),
-          senderId: (senderId || '').trim(),
-          timestamp: Date.now()
-        };
-
-        // Save to room history (max 30 items)
-        room.links.unshift(linkItem);
-        if (room.links.length > 30) room.links.pop();
-
-        // Broadcast to all connected sockets in this room (except sender)
-        const msg = JSON.stringify({ type: 'RECEIVE_LINK', ...linkItem });
-        let sentCount = 0;
-        room.sockets.forEach(ws => {
-          if (ws.readyState === WebSocket.OPEN && (!senderId || ws.deviceId !== senderId)) {
-            ws.send(msg);
-            sentCount++;
-          }
-        });
-
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, link: linkItem, deliveredSockets: sentCount }));
+        const link = makeLink(payload, 'Web');
+        await saveLink(payload.pairCode, link);
+        json(200, { success: true, link, deliveredSockets: broadcastLink(payload.pairCode, link) });
       } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: 'Invalid JSON payload' }));
+        console.error('send error:', err.message);
+        json(503, { success: false, error: 'Link belum tersimpan, coba kirim lagi' });
       }
     });
     return;
   }
 
-  // REST API: GET /api/poll?pairCode=...&since=...
-  if (pathname === '/api/poll' && req.method === 'GET') {
-    const pairCode = parsedUrl.searchParams.get('pairCode');
-    const since = parseInt(parsedUrl.searchParams.get('since') || '0', 10);
-    const excludeSender = (parsedUrl.searchParams.get('excludeSender') || '').trim();
-
-    if (!pairCode) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: false, error: 'pairCode parameter required' }));
-      return;
-    }
-
-    const room = getOrCreateRoom(pairCode);
-    let newLinks = room.links.filter(l => l.timestamp > since);
-    if (excludeSender) {
-      newLinks = newLinks.filter(l => !l.senderId || l.senderId !== excludeSender);
-    }
-
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ success: true, links: newLinks, lastTimestamp: Date.now() }));
-    return;
-  }
-
-  // REST API: GET /api/history?pairCode=...
-  if (pathname === '/api/history' && req.method === 'GET') {
-    const pairCode = parsedUrl.searchParams.get('pairCode');
-    if (!pairCode) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: false, error: 'pairCode parameter required' }));
-      return;
-    }
-    const room = getOrCreateRoom(pairCode);
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ success: true, links: room.links }));
+  // REST API: GET /api/poll?pairCode=...&since=...  and  GET /api/history?pairCode=...
+  if ((pathname === '/api/poll' || pathname === '/api/history') && req.method === 'GET') {
+    const q = parsedUrl.searchParams;
+    const pairCode = q.get('pairCode');
+    if (!pairCode) return json(400, { success: false, error: 'pairCode parameter required' });
+    pollLinks(pairCode, pathname === '/api/poll' ? q.get('since') : 0, (q.get('excludeSender') || '').trim())
+      .then(data => json(200, data))
+      .catch((err) => {
+        console.error('poll error:', err.message);
+        json(503, { success: false, error: 'Link belum bisa dibaca' });
+      });
     return;
   }
 
@@ -232,7 +204,7 @@ wss.on('connection', (ws) => {
 
   ws.on('pong', () => { ws.isAlive = true; });
 
-  ws.on('message', (raw) => {
+  ws.on('message', async (raw) => {
     try {
       const data = JSON.parse(raw);
 
@@ -258,11 +230,12 @@ wss.on('connection', (ws) => {
 
           console.log(`[+] Device "${deviceName}" joined room: ${currentPairCode} (Total in room: ${room.sockets.size})`);
 
+          const history = (await getLinks(currentPairCode).catch(() => [])).slice(0, 10);
           ws.send(JSON.stringify({
             type: 'ROOM_JOINED',
             pairCode: currentPairCode,
             devicesCount: room.sockets.size,
-            history: room.links.slice(0, 10) // send recent 10 links
+            history
           }));
 
           // Notify others in room
@@ -290,33 +263,9 @@ wss.on('connection', (ws) => {
             return;
           }
 
-          const room = getOrCreateRoom(pairCode);
-          const linkItem = {
-            id: data.id || ('link_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
-            url,
-            title,
-            sender,
-            senderId,
-            timestamp: Date.now()
-          };
-
-          // Save link history
-          room.links.unshift(linkItem);
-          if (room.links.length > 30) room.links.pop();
-
-          console.log(`[->] Link sent in [${pairCode}] by ${sender}: ${url}`);
-
-          // Broadcast to ALL OTHER clients in room (skip sender socket and matching deviceId)
-          let broadcastedCount = 0;
-          room.sockets.forEach(client => {
-            if (client !== ws && (!senderId || client.deviceId !== senderId) && client.readyState === WebSocket.OPEN) {
-              client.send(JSON.stringify({
-                type: 'RECEIVE_LINK',
-                ...linkItem
-              }));
-              broadcastedCount++;
-            }
-          });
+          const linkItem = makeLink({ id: data.id, url, title, sender, senderId }, deviceName);
+          await saveLink(pairCode, linkItem);
+          const broadcastedCount = broadcastLink(pairCode, linkItem, ws);
 
           // Confirm back to sender
           ws.send(JSON.stringify({
@@ -338,6 +287,7 @@ wss.on('connection', (ws) => {
       }
     } catch (err) {
       console.error('Error handling WebSocket message:', err);
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ERROR', message: 'Gagal memproses, coba lagi' }));
     }
   });
 

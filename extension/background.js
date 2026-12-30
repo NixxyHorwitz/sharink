@@ -3,10 +3,11 @@ let socket = null;
 let reconnectTimer = null;
 let pollInterval = null;
 let lastPollTimestamp = 0;
+let polledRoom = '';             // server + code that lastPollTimestamp belongs to
+let incoming = Promise.resolve(); // links are filed one by one, see handleIncomingLink
 let myDeviceId = null;
 const notificationMap = new Map(); // id -> url
 const mySentLinkIds = new Set();
-const recentlySentUrls = new Map();
 
 // Default configuration
 const DEFAULT_CONFIG = {
@@ -150,6 +151,10 @@ function connectWebSocket(serverUrl, pairCode, deviceName, deviceId) {
 
 // ----------------- HTTP Polling Mode (for Vercel Serverless) -----------------
 function startHttpPolling(serverUrl, pairCode, deviceId) {
+  if (polledRoom !== serverUrl + ' ' + pairCode) {
+    polledRoom = serverUrl + ' ' + pairCode;
+    lastPollTimestamp = 0;
+  }
   if (socket) {
     try { socket.close(); } catch (e) {}
     socket = null;
@@ -166,9 +171,13 @@ function startHttpPolling(serverUrl, pairCode, deviceId) {
       if (res.ok) {
         const data = await res.json();
         if (data.links && Array.isArray(data.links)) {
-          data.links.forEach(handleIncomingLink);
+          // First contact with this code: what is already there is history, not news
+          const { knownCode, receivedLinks } = await chrome.storage.local.get(['knownCode', 'receivedLinks']);
+          const known = knownCode ? knownCode === pairCode : !!(receivedLinks && receivedLinks.length);
+          data.links.slice().reverse().forEach(l => handleIncomingLink(l, !known));
+          if (knownCode !== pairCode) await chrome.storage.local.set({ knownCode: pairCode });
         }
-        lastPollTimestamp = data.lastTimestamp || Date.now();
+        if (polledRoom === serverUrl + ' ' + pairCode) lastPollTimestamp = data.lastTimestamp || Date.now();
       }
     } catch (e) {
       console.warn('HTTP Poll error:', e);
@@ -181,7 +190,13 @@ function startHttpPolling(serverUrl, pairCode, deviceId) {
 }
 
 // ----------------- Handle Incoming Link -----------------
-function handleIncomingLink(linkData) {
+// Two links arriving together used to read the same history and overwrite each other
+function handleIncomingLink(linkData, quiet) {
+  incoming = incoming.then(() => fileLink(linkData, quiet)).catch(e => console.error('Link error:', e));
+  return incoming;
+}
+
+async function fileLink(linkData, quiet) {
   if (!linkData || !linkData.url) return;
   const { id, url, title, sender, senderId } = linkData;
 
@@ -193,59 +208,34 @@ function handleIncomingLink(linkData) {
   if (id && mySentLinkIds.has(id)) {
     return;
   }
-  // 3. FILTER: Ignore exact URLs sent by this device in the last 25 seconds
-  if (recentlySentUrls.has(url)) {
-    const sentTime = recentlySentUrls.get(url);
-    if (Date.now() - sentTime < 25000) {
-      return;
-    }
-  }
+  const res = await chrome.storage.local.get(['receivedLinks', 'autoOpen', 'notifUrls']);
+  const list = res.receivedLinks || [];
+  if (list.some(l => l.id === id)) return;
+  list.unshift(linkData);
+  await chrome.storage.local.set({ receivedLinks: list.slice(0, 50) });
+  if (quiet) return;
 
-  // Save to received links history
-  chrome.storage.local.get(['receivedLinks', 'autoOpen'], (res) => {
-    const list = res.receivedLinks || [];
-    // Avoid duplicate
-    if (list.some(l => l.id === id || (l.url === url && Math.abs(l.timestamp - linkData.timestamp) < 3000))) {
-      return;
-    }
+  if (res.autoOpen) chrome.tabs.create({ url: sanitizeOpenUrl(url), active: true });
 
-    list.unshift(linkData);
-    if (list.length > 50) list.pop();
-    chrome.storage.local.set({ receivedLinks: list });
+  // Remember the URL in storage too: the service worker may sleep before the click
+  const notifId = 'sharink_' + (id || Date.now());
+  notificationMap.set(notifId, url);
+  const map = { ...(res.notifUrls || {}), [notifId]: url };
+  Object.keys(map).slice(0, -30).forEach(k => delete map[k]);
+  await chrome.storage.local.set({ notifUrls: map });
 
-    // Auto open if enabled
-    if (res.autoOpen) {
-      chrome.tabs.create({ url, active: true });
-    }
-
-    // Show Desktop Notification
-    const notifId = 'sharink_' + (id || Date.now());
-    notificationMap.set(notifId, url);
-
-    // Persist URL mapping in storage so service worker sleep does not break click actions
-    chrome.storage.local.get(['notifUrls'], (st) => {
-      const map = st.notifUrls || {};
-      map[notifId] = url;
-      const keys = Object.keys(map);
-      if (keys.length > 30) {
-        delete map[keys[0]];
-      }
-      chrome.storage.local.set({ notifUrls: map });
-    });
-
-    chrome.notifications.create(notifId, {
-      type: 'basic',
-      iconUrl: 'icons/icon128.png',
-      title: `Link Masuk dari ${sender || 'Pasangan'}!`,
-      message: `${title || 'Ada link baru'}\n${url}`,
-      contextMessage: 'Klik notifikasi untuk membuka tab',
-      buttons: [
-        { title: '🚀 Buka Tab Sekarang' },
-        { title: '📋 Salin Link' }
-      ],
-      priority: 2,
-      requireInteraction: true
-    });
+  chrome.notifications.create(notifId, {
+    type: 'basic',
+    iconUrl: 'icons/icon128.png',
+    title: `Link Masuk dari ${sender || 'Pasangan'}!`,
+    message: `${title || 'Ada link baru'}\n${url}`,
+    contextMessage: 'Klik notifikasi untuk membuka tab',
+    buttons: [
+      { title: '🚀 Buka Tab Sekarang' },
+      { title: '📋 Salin Link' }
+    ],
+    priority: 2,
+    requireInteraction: true
   });
 }
 
@@ -329,7 +319,6 @@ async function sendLink(url, title) {
     
     // Immediately record locally as sent by us so we NEVER receive it back
     mySentLinkIds.add(linkId);
-    recentlySentUrls.set(url, Date.now());
 
     chrome.storage.local.get(['serverUrl', 'pairCode', 'deviceName'], async (config) => {
       const serverUrl = (config.serverUrl || DEFAULT_CONFIG.serverUrl).trim();

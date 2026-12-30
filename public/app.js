@@ -10,7 +10,6 @@ if (!myDeviceId) {
   localStorage.setItem('sharink_device_id', myDeviceId);
 }
 const mySentLinkIds = new Set();
-const recentlySentUrls = new Map();
 
 const pairCodeInput = document.getElementById('pairCodeInput');
 const btnJoin = document.getElementById('btnJoin');
@@ -122,12 +121,15 @@ function playBeep() {
 }
 
 function joinRoom(code) {
+  if (code !== currentPairCode) {
+    receivedLinks = [];
+    renderLinks();
+  }
   currentPairCode = code;
+  lastPollTimestamp = 0;
   localStorage.setItem('sharink_pair_code', code);
   pairCodeInput.value = code;
 
-  // Clear any existing polling
-  if (pollTimer) clearInterval(pollTimer);
 
   // Determine WebSocket or Polling based on protocol
   const loc = window.location;
@@ -137,6 +139,7 @@ function joinRoom(code) {
 
   try {
     if (ws) {
+      ws.onclose = ws.onerror = ws.onmessage = null; // the old connection must not touch the new code
       ws.close();
       ws = null;
     }
@@ -158,10 +161,6 @@ function joinRoom(code) {
         const msg = JSON.parse(event.data);
         if (msg.type === 'ROOM_JOINED') {
           deviceCount.textContent = `${msg.devicesCount || 1} perangkat aktif`;
-          if (Array.isArray(msg.history)) {
-            receivedLinks = msg.history;
-            renderLinks();
-          }
         } else if (msg.type === 'DEVICE_JOINED' || msg.type === 'DEVICE_LEFT') {
           deviceCount.textContent = `${msg.devicesCount || 1} perangkat aktif`;
         } else if (msg.type === 'RECEIVE_LINK') {
@@ -172,67 +171,57 @@ function joinRoom(code) {
       }
     };
 
-    ws.onerror = () => {
-      // If WebSocket fails (e.g. deployed to pure Vercel serverless without WS)
-      startHttpPolling(code);
-    };
+    ws.onclose = () => startPolling(code, 3000);
+  } catch (e) { /* no WebSocket here: polling does it all */ }
 
-    ws.onclose = () => {
-      // Fallback to polling or reconnect
-      setTimeout(() => {
-        if (currentPairCode === code && (!ws || ws.readyState === WebSocket.CLOSED)) {
-          startHttpPolling(code);
-        }
-      }, 2000);
-    };
-  } catch (e) {
-    startHttpPolling(code);
-  }
+  // The socket only knows links that pass through its own server instance, so always poll too
+  startPolling(code, 3000);
 }
 
-// Polling fallback (essential for Vercel Serverless environment!)
-function startHttpPolling(code) {
-  setStatus(true, 'Terhubung');
-  
+async function startPolling(code, every) {
+  clearInterval(pollTimer);
   const poll = async () => {
+    const first = lastPollTimestamp === 0;
     try {
-      const res = await fetch(`/api/poll?pairCode=${encodeURIComponent(code)}&since=${lastPollTimestamp}&excludeSender=${encodeURIComponent(myDeviceId)}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.links && data.links.length > 0) {
-          data.links.forEach(handleIncomingLink);
-        }
-        lastPollTimestamp = data.lastTimestamp || Date.now();
-      }
+      const res = await fetch(`/api/poll?pairCode=${encodeURIComponent(code)}&since=${lastPollTimestamp}&excludeSender=${encodeURIComponent(myDeviceId)}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (code !== currentPairCode) return;
+      setStatus(true, 'Terhubung');
+      // Oldest first, so the newest ends up on top. The first answer is history: list it quietly.
+      (data.links || []).slice().reverse().forEach(l => handleIncomingLink(l, first));
+      lastPollTimestamp = data.lastTimestamp || Date.now();
     } catch (e) {
-      setStatus(false, 'Koneksi terputus');
+      if (code === currentPairCode) setStatus(false, 'Koneksi terputus');
     }
   };
-
+  pollTimer = setInterval(() => {
+    // While the socket is up it brings most links instantly; polling then only fills gaps
+    if (ws && ws.readyState === WebSocket.OPEN && Date.now() - startPolling.at < 10000) return;
+    startPolling.at = Date.now();
+    poll();
+  }, every);
+  startPolling.at = Date.now();
   poll();
-  pollTimer = setInterval(poll, 3000);
 }
 
-function handleIncomingLink(item) {
+function handleIncomingLink(item, quiet) {
   if (!item || !item.url) return;
 
   // Never receive links sent by this device!
   if (item.senderId && item.senderId === myDeviceId) return;
   if (item.id && mySentLinkIds.has(item.id)) return;
-  if (recentlySentUrls.has(item.url)) {
-    const sentTime = recentlySentUrls.get(item.url);
-    if (Date.now() - sentTime < 25000) return;
-  }
 
   // Avoid duplicate IDs
   if (receivedLinks.some(l => l.id === item.id)) return;
 
   receivedLinks.unshift(item);
   renderLinks();
+  if (quiet) return;
   playBeep();
 
   // Desktop notification if granted
-  if (Notification && Notification.permission === 'granted') {
+  if (window.Notification && Notification.permission === 'granted') {
     new Notification('Link baru: ' + (item.title || 'Sharink'), {
       body: item.url,
       icon: 'icon48.png'
@@ -349,7 +338,6 @@ document.getElementById('sendForm').addEventListener('submit', async (e) => {
 
   const linkId = 'link_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
   mySentLinkIds.add(linkId);
-  recentlySentUrls.set(url, Date.now());
 
   sendFeedback.className = 'feedback';
   sendFeedback.textContent = 'Mengirim…';
@@ -363,42 +351,30 @@ document.getElementById('sendForm').addEventListener('submit', async (e) => {
     senderId: myDeviceId
   };
 
-  // Send via WebSocket if connected
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({
-      type: 'SEND_LINK',
-      ...payload
-    }));
-    sendFeedback.className = 'feedback success';
-    sendFeedback.textContent = 'Terkirim ke kesayangan kamu.';
-    heartBurst();
-    linkUrlInput.value = '';
-    linkTitleInput.value = '';
-    setTimeout(() => { sendFeedback.textContent = ''; }, 3000);
-  } else {
-    // Send via HTTP REST
-    try {
-      const res = await fetch('/api/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (data.success) {
-        sendFeedback.className = 'feedback success';
-        sendFeedback.textContent = 'Terkirim ke kesayangan kamu.';
-    heartBurst();
-        linkUrlInput.value = '';
-        linkTitleInput.value = '';
-        setTimeout(() => { sendFeedback.textContent = ''; }, 3000);
-      } else {
-        throw new Error(data.error || 'Gagal mengirim link');
-      }
-    } catch (err) {
-      sendFeedback.className = 'feedback error';
-      sendFeedback.textContent = 'Gagal mengirim: ' + err.message;
+  // Always over HTTP: only its answer proves the link was really stored
+  btnSend.disabled = true;
+  try {
+    const res = await fetch('/api/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+      sendFeedback.className = 'feedback success';
+      sendFeedback.textContent = 'Terkirim ke kesayangan kamu.';
+      heartBurst();
+      linkUrlInput.value = '';
+      linkTitleInput.value = '';
+      setTimeout(() => { sendFeedback.textContent = ''; }, 3000);
+    } else {
+      throw new Error(data.error || 'Gagal mengirim link');
     }
+  } catch (err) {
+    sendFeedback.className = 'feedback error';
+    sendFeedback.textContent = 'Gagal mengirim: ' + err.message;
   }
+  btnSend.disabled = false;
 });
 
 // Auto-connect if pair code already exists
