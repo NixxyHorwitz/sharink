@@ -86,20 +86,20 @@ async function update() {
   $('go').disabled = true;
   try {
     const dir = await pickFolder();
-    $('status').textContent = '⏬ Mengunduh…';
+    $('status').textContent = 'Mengunduh…';
     const res = await fetch(`${SITE}/sharink-extension.zip?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Unduhan gagal. Coba lagi nanti.');
     const files = await unzip(await res.arrayBuffer());
     const manifest = files.find(f => f.name === 'manifest.json');
     if (!manifest) throw new Error('File update tidak lengkap');
     JSON.parse(new TextDecoder().decode(manifest.data));
-    $('status').textContent = '✍️ Memasang…';
+    $('status').textContent = 'Memasang…';
     for (const f of files) if (f !== manifest) await write(dir, f);
     await write(dir, manifest); // last: a half-finished update keeps the old version number
-    $('status').textContent = '✅ Selesai! Ekstensi dimuat ulang. Muat ulang juga tab Bilibili yang terbuka.';
+    $('status').textContent = 'Selesai! Ekstensi dimuat ulang. Muat ulang juga tab Bilibili yang terbuka.';
     setTimeout(() => chrome.runtime.reload(), 1500);
   } catch (e) {
-    $('status').textContent = e.name === 'AbortError' ? 'Dibatalkan.' : '⚠️ ' + e.message;
+    $('status').textContent = e.name === 'AbortError' ? 'Dibatalkan.' : '' + e.message;
     $('go').disabled = false;
   }
 }
@@ -117,7 +117,7 @@ async function update() {
     $('go').disabled = false;
     $('firstTime').hidden = !!await kv('readonly', s => s.get('dir')).catch(() => null);
   } catch (e) {
-    $('versions').textContent = '⚠️ Tidak bisa memeriksa versi terbaru. Cek koneksi internet.';
+    $('versions').textContent = 'Tidak bisa memeriksa versi terbaru. Cek koneksi internet.';
   }
   $('go').addEventListener('click', update);
 })();

@@ -5,28 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Update Sharink</title>
   <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="ui/theme.css">
   <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
-      font: 15px/1.5 system-ui, "Segoe UI", sans-serif; color: #1e293b; background: #fff5f7; }
-    main { width: 100%; max-width: 460px; background: #fff; border: 1px solid #fecdd3; border-radius: 18px; padding: 28px; box-sizing: border-box; }
-    h1 { font-size: 22px; margin: 0 0 6px; }
-    p { margin: 0 0 14px; }
-    code { background: #fff1f2; padding: 1px 6px; border-radius: 6px; }
-    button { width: 100%; font: inherit; font-weight: 700; color: #fff; background: #e11d48; border: 0; border-radius: 12px; padding: 13px; cursor: pointer; }
-    button:hover { background: #be123c; }
-    button:disabled { opacity: .5; cursor: default; }
-    #status { margin: 14px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-    .muted { color: #64748b; font-size: 13px; }
-    [hidden] { display: none; }
+    body { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    main { width: 100%; max-width: 440px; display: grid; gap: 14px; }
+    img { width: 64px; height: 64px; }
+    h1 { font-size: 34px; }
+    .steps { padding: 14px 16px; border-radius: 14px; background: var(--surface); font-size: 14px; }
+    .btn { min-height: 50px; }
   </style>
 </head>
 <body>
   <main>
-    <h1>🔄 Update Sharink</h1>
+    <img src="icons/icon128.png" alt="">
+    <h1>Update Sharink</h1>
     <p id="versions">Memeriksa versi…</p>
-    <p id="firstTime" class="muted" hidden>Sekali saja: setelah klik tombol di bawah, pilih folder ekstensi Sharink di laptop ini (folder yang dulu dipilih saat <b>Load unpacked</b>, isinya ada <code>manifest.json</code>), lalu izinkan mengedit.</p>
-    <button id="go" disabled>Update sekarang</button>
-    <p id="status" role="status"></p>
+    <p id="firstTime" class="steps" hidden>Hanya untuk pertama kali: setelah klik tombol di bawah, pilih folder Sharink di laptop ini (folder yang dulu dipilih saat <b>Load unpacked</b>), lalu izinkan mengedit.</p>
+    <button type="button" id="go" class="btn btn-main btn-block" disabled>Update sekarang</button>
+    <p id="status" class="feedback" role="status"></p>
   </main>
   <script src="update.js"></script>
 </body>

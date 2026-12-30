@@ -32,10 +32,10 @@ btnSave.addEventListener('click', () => {
     // Notify background worker to reconnect
     chrome.runtime.sendMessage({ type: 'RECONNECT' });
 
-    testResult.className = 'test-result success';
-    testResult.textContent = '✅ Pengaturan berhasil disimpan!';
+    testResult.className = 'feedback success';
+    testResult.textContent = 'Pengaturan disimpan.';
     setTimeout(() => {
-      testResult.style.display = 'none';
+      testResult.textContent = '';
     }, 3000);
   });
 });
@@ -43,12 +43,11 @@ btnSave.addEventListener('click', () => {
 // Test Connection
 btnTest.addEventListener('click', async () => {
   const url = serverUrlInput.value.trim();
-  testResult.className = 'test-result';
-  testResult.style.display = 'block';
+  testResult.className = 'feedback';
   testResult.textContent = 'Sedang menguji koneksi...';
 
   if (!url) {
-    testResult.className = 'test-result error';
+    testResult.className = 'feedback error';
     testResult.textContent = 'Harap isi URL server terlebih dahulu.';
     return;
   }
@@ -68,8 +67,8 @@ function testWebSocket(wsUrl) {
       if (!finished) {
         finished = true;
         try { ws.close(); } catch (e) {}
-        testResult.className = 'test-result error';
-        testResult.textContent = '❌ Gagal: Waktu koneksi WebSocket habis (timeout).';
+        testResult.className = 'feedback error';
+        testResult.textContent = 'Gagal: Waktu koneksi WebSocket habis (timeout).';
       }
     }, 5000);
 
@@ -78,8 +77,8 @@ function testWebSocket(wsUrl) {
         finished = true;
         clearTimeout(timeout);
         ws.close();
-        testResult.className = 'test-result success';
-        testResult.textContent = '✅ Sukses: Koneksi WebSocket berhasil terhubung!';
+        testResult.className = 'feedback success';
+        testResult.textContent = 'Server terhubung.';
       }
     };
 
@@ -87,13 +86,13 @@ function testWebSocket(wsUrl) {
       if (!finished) {
         finished = true;
         clearTimeout(timeout);
-        testResult.className = 'test-result error';
-        testResult.textContent = '❌ Gagal: Tidak dapat terhubung ke WebSocket. Pastikan server aktif dan URL benar.';
+        testResult.className = 'feedback error';
+        testResult.textContent = 'Gagal: Tidak dapat terhubung ke WebSocket. Pastikan server aktif dan URL benar.';
       }
     };
   } catch (err) {
-    testResult.className = 'test-result error';
-    testResult.textContent = '❌ Error: ' + err.message;
+    testResult.className = 'feedback error';
+    testResult.textContent = 'Error: ' + err.message;
   }
 }
 
@@ -102,15 +101,14 @@ async function testHttp(httpUrl) {
   try {
     const res = await fetch(`${clean}/api/health`);
     if (res.ok) {
-      const data = await res.json();
-      testResult.className = 'test-result success';
-      testResult.textContent = `✅ Sukses: Server HTTP merespons dengan status OK (${data.platform || 'node'})!`;
+      testResult.className = 'feedback success';
+      testResult.textContent = 'Server terhubung.';
     } else {
       throw new Error(`Server status ${res.status}`);
     }
   } catch (err) {
-    testResult.className = 'test-result error';
-    testResult.textContent = '❌ Gagal terhubung ke HTTP endpoint: ' + err.message;
+    testResult.className = 'feedback error';
+    testResult.textContent = 'Gagal terhubung ke HTTP endpoint: ' + err.message;
   }
 }
 

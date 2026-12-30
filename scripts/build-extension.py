@@ -5,11 +5,15 @@ Run after every change in extension/ (and raise "version" in manifest.json first
 """
 import json
 import os
+import shutil
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'extension')
 OUT = os.path.join(ROOT, 'public')
+
+# The shared look (colours, font, icons) is edited in public/ui/ and copied from there
+shutil.copytree(os.path.join(OUT, 'ui'), os.path.join(SRC, 'ui'), dirs_exist_ok=True)
 
 with open(os.path.join(SRC, 'manifest.json'), encoding='utf-8') as f:
     version = json.load(f)['version']

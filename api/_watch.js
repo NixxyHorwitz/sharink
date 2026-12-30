@@ -389,7 +389,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
       grantedKey = newId(16);
       d.host = { key: grantedKey, cid, name, seen: now, sec: secHash };
       isHost = true;
-      if (previous) pushChat(d, { cid: '', name, text: `👑 ${name} sekarang jadi host (host sebelumnya tidak aktif)`, sys: true });
+      if (previous) pushChat(d, { cid: '', name, text: `${name} sekarang jadi host (host sebelumnya tidak aktif)`, sys: true });
     }
 
     const item = currentItem(d);
@@ -452,7 +452,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
         const at = item ? d.index + 1 : d.playlist.length;
         d.playlist.splice(at, 0, { id: newId(6), videoId: body.videoId, title: info.title, thumb: info.thumb || '', by: name });
         setCurrent(d, at, true, body.pos, name);
-        pushChat(d, { cid: '', name, text: `${name} memutar: ${info.title || (isBili(body.videoId) ? 'Video Bilibili' : body.videoId)} 🎬`, sys: true });
+        pushChat(d, { cid: '', name, text: `${name} memutar: ${info.title || (isBili(body.videoId) ? 'Video Bilibili' : body.videoId)}`, sys: true });
         break;
       }
 
@@ -516,7 +516,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
         d.host = { key: newId(16), cid: target, name: tm.name, seen: now, sec: tm.sec || '' };
         grantedKey = null; // the old host must not receive the new key
         d.v++;
-        pushChat(d, { cid: '', name, text: `👑 ${name} menyerahkan host ke ${tm.name}`, sys: true });
+        pushChat(d, { cid: '', name, text: `${name} menyerahkan host ke ${tm.name}`, sys: true });
         if (cid) d.members[cid] = { name, seen: now, sec: secHash || (known && known.sec) || '' };
         return { isHost: false, keyRejected: true };
       }
@@ -532,7 +532,7 @@ async function handleWatch({ method, query = {}, body = {} }) {
         if (!d.playlist.length) return { error: 'Tidak ada yang bisa dipulihkan' };
         const idx = Math.max(0, Math.min(Number(body.index) || 0, d.playlist.length - 1));
         setCurrent(d, idx, !!body.playing, body.pos, name);
-        pushChat(d, { cid: '', name, text: `${name} melanjutkan tontonan terakhir ⏯`, sys: true });
+        pushChat(d, { cid: '', name, text: `${name} melanjutkan tontonan terakhir`, sys: true });
         break;
       }
 

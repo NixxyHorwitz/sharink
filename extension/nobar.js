@@ -89,7 +89,7 @@
   }
 
   async function send(action, extra) {
-    try { return await api(action, extra); } catch (e) { ui.toast('⚠️ ' + e.message); return null; }
+    try { return await api(action, extra); } catch (e) { ui.toast('' + e.message); return null; }
   }
 
   function absorb(d) {
@@ -107,7 +107,7 @@
     isHost = typeof d.isHost === 'boolean' ? d.isHost : !!(host && host.cid === session.cid);
     if (primed && isHost !== wasHost) {
       adopted = null;
-      ui.toast(isHost ? '👑 Kamu sekarang host' : `👑 Host sekarang ${host ? host.name : 'orang lain'}`);
+      ui.toast(isHost ? 'Kamu sekarang host' : `Host sekarang ${host ? host.name : 'orang lain'}`);
     }
     remote = d.state;
     playlist = d.playlist || [];
@@ -170,7 +170,7 @@
     try { tries = JSON.parse(sessionStorage.getItem('sharink_nobar_nav') || '[]').filter(x => x.id === id && Date.now() - x.t < 60000); } catch (e) { /* ignore */ }
     if (tries.length >= 4) { ui.status('Video room tidak bisa dibuka di sini. Coba cari videonya sendiri.'); return; }
     try { sessionStorage.setItem('sharink_nobar_nav', JSON.stringify([...tries, { id, t: Date.now() }])); } catch (e) { /* ignore */ }
-    ui.toast('🎬 Membuka video room…');
+    ui.toast('Membuka video room…');
     location.href = urlFor(id);
   }
 
@@ -292,6 +292,17 @@
     ui.status();
   }
 
+  // Same typeface as the rest of Sharink (falls back to the system font)
+  let fontReady = false;
+  async function loadFont() {
+    if (fontReady) return;
+    fontReady = true;
+    try {
+      const data = await (await fetch(chrome.runtime.getURL('ui/jakarta.woff2'))).arrayBuffer();
+      document.fonts.add(await new FontFace('Sharink Jakarta', data, { weight: '200 800' }).load());
+    } catch (e) { /* system font is fine */ }
+  }
+
   // ---------- Panel ----------
   function buildUi() {
     const root = document.createElement('div');
@@ -300,61 +311,67 @@
     const sh = root.attachShadow({ mode: 'open' });
     sh.innerHTML = `
       <style>
-        * { box-sizing: border-box; font-family: system-ui, "Segoe UI", sans-serif; }
+        * { box-sizing: border-box; font-family: "Sharink Jakarta", system-ui, "Segoe UI", sans-serif; }
         [hidden] { display: none !important; }
-        .panel { width: 300px; background: #fff; color: #1e293b; border-radius: 16px; overflow: hidden;
-          box-shadow: 0 12px 36px rgba(0,0,0,.35); display: flex; flex-direction: column; font-size: 13px; }
-        .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: #fff;
-          background: linear-gradient(135deg,#f43f5e,#db2777); }
-        .head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        button { font: inherit; border: 0; cursor: pointer; }
-        .head button { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.2); color: #fff; font-size: 14px; }
-        .head button:hover { background: rgba(255,255,255,.35); }
-        .info { padding: 8px 12px; background: #fff1f2; font-size: 12px; color: #9f1239; }
-        .people { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-        .chip { background: #fff; border: 1px solid #fecdd3; border-radius: 99px; padding: 3px 9px; font-size: 12px; color: #1e293b; }
-        button.chip:hover { border-color: #f43f5e; }
-        .list { height: 210px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
-        .empty { margin: auto; color: #64748b; text-align: center; }
-        .msg { max-width: 85%; align-self: flex-start; background: #f1f5f9; border-radius: 12px 12px 12px 4px; padding: 6px 10px; overflow-wrap: anywhere; line-height: 1.35; }
-        .msg.mine { align-self: flex-end; background: #f43f5e; color: #fff; border-radius: 12px 12px 4px 12px; }
-        .msg.fail { opacity: .55; }
-        .msg small { display: block; font-size: 11px; font-weight: 700; color: #e11d48; }
-        .sys { align-self: center; text-align: center; font-size: 11px; color: #64748b; padding: 2px 6px; overflow-wrap: anywhere; }
-        .new { animation: in .25s ease both; }
-        @keyframes in { from { opacity: 0; transform: translateY(8px); } }
-        .typing { height: 18px; padding: 0 12px; font-size: 11px; color: #64748b; }
+        :focus-visible { outline: 3px solid rgba(255,107,119,.6); outline-offset: 2px; }
+        svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        button { font: inherit; border: 0; cursor: pointer; color: inherit; }
+        .panel { width: 308px; background: #10242c; color: #f3f0e7; border-radius: 20px; overflow: hidden;
+          box-shadow: 0 18px 50px -12px rgba(0,0,0,.6), 0 0 0 1px #2b4852; display: flex; flex-direction: column; font-size: 14px; font-weight: 500; line-height: 1.45; }
+        .head { display: flex; align-items: center; gap: 4px; padding: 12px 10px 4px 16px; }
+        .head b { flex: 1; min-width: 0; font-size: 17px; font-weight: 800; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .head button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 10px; background: none; color: #a0b6bb; }
+        .head button:hover { background: #1d3740; color: #fff; }
+        .info { padding: 0 16px 12px; font-size: 13px; color: #a0b6bb; border-bottom: 1px solid #28444d; }
+        .people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 99px; background: #1d3740; color: #f3f0e7; font-size: 13px; font-weight: 700; }
+        .chip.host::after { content: "host"; background: #f4e3bf; color: #10242c; border-radius: 99px; padding: 0 7px; font-size: 11px; }
+        button.chip:hover { background: #2b4c57; }
+        .list { height: 214px; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 6px; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; scrollbar-color: #28444d transparent; }
+        .empty { margin: auto; color: #a0b6bb; text-align: center; }
+        .msg { max-width: 86%; align-self: flex-start; background: #1d3740; border-radius: 15px 15px 15px 5px; padding: 7px 12px; overflow-wrap: anywhere; }
+        .msg.mine { align-self: flex-end; background: #d9283b; color: #fff; border-radius: 15px 15px 5px 15px; }
+        .msg.fail { background: none; color: #ff6b77; box-shadow: inset 0 0 0 1.5px #ff6b77; }
+        .msg small { display: block; font-size: 12px; font-weight: 700; color: #f4e3bf; }
+        .sys { align-self: center; text-align: center; font-size: 12px; color: #a0b6bb; padding: 6px 4px; overflow-wrap: anywhere; }
+        .new { animation: in .25s cubic-bezier(.2,.9,.3,1.2) both; }
+        @keyframes in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+        .typing { height: 20px; padding: 0 16px; font-size: 12px; color: #a0b6bb; }
         .emojis { display: flex; justify-content: space-between; padding: 0 8px; }
-        .emojis button { background: none; font-size: 19px; width: 40px; height: 34px; border-radius: 8px; }
-        .emojis button:hover { background: #fff1f2; }
-        form { display: flex; gap: 6px; padding: 8px 10px 10px; }
-        input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: #1e293b; background: #f8fafc; border: 1px solid #fecdd3; border-radius: 99px; padding: 8px 12px; outline: none; }
-        input:focus { border-color: #f43f5e; }
-        form button { background: #f43f5e; color: #fff; border-radius: 99px; padding: 0 14px; font-weight: 700; }
-        .pill { display: flex; align-items: center; gap: 6px; margin-left: auto; padding: 10px 14px; border-radius: 99px; color: #fff; font-size: 13px; font-weight: 700;
-          background: linear-gradient(135deg,#f43f5e,#db2777); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
-        .badge { background: #fff; color: #e11d48; border-radius: 99px; padding: 0 7px; font-size: 12px; }
-        .tap { width: 100%; padding: 12px; background: #1e293b; color: #fff; font-weight: 700; }
-        .toast { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: 300px; background: #1e293b; color: #fff; padding: 9px 13px; border-radius: 10px; font-size: 13px; }
-        .float { position: fixed; bottom: 18vh; font-size: 40px; text-align: center; pointer-events: none; animation: up 3s ease-out forwards; }
-        .float small { display: block; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0,0,0,.6); border-radius: 99px; padding: 1px 7px; }
+        .emojis button { background: none; font-size: 20px; width: 44px; height: 38px; padding: 0; border-radius: 10px; }
+        .emojis button:hover { background: #1d3740; }
+        form { display: flex; gap: 8px; padding: 6px 12px 12px; margin: 0; }
+        input { flex: 1; min-width: 0; height: 42px; font: inherit; color: #f3f0e7; background: #0b1a20; border: 1.5px solid #28444d; border-radius: 12px; padding: 0 13px; outline: none; }
+        input::placeholder { color: #a0b6bb; opacity: .85; }
+        input:focus, input:focus-visible { outline: none; border-color: #ff6b77; }
+        form button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; flex-shrink: 0; background: #d9283b; color: #fff; border-radius: 12px; }
+        form button:hover { background: #b91c2e; }
+        .pill { font-family: "Sharink Jakarta", system-ui, "Segoe UI", sans-serif; display: flex; align-items: center; gap: 8px; margin-left: auto; height: 46px; padding: 0 18px; border-radius: 99px; color: #f3f0e7; font-size: 14px; font-weight: 700;
+          background: #10242c; box-shadow: 0 10px 30px -8px rgba(0,0,0,.6), 0 0 0 1px #2b4852; }
+        .pill:hover { background: #1d3740; }
+        .badge { background: #d9283b; color: #fff; border-radius: 99px; padding: 0 8px; font-size: 12px; line-height: 20px; }
+        .tap { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 12px 12px; min-height: 44px; border-radius: 12px; background: #f4e3bf; color: #10242c; font-weight: 700; }
+        .toast { position: absolute; right: 0; bottom: calc(100% + 10px); width: max-content; max-width: 300px; background: #f3f0e7; color: #10242c; padding: 10px 15px; border-radius: 12px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px -8px rgba(0,0,0,.6); }
+        .float { position: fixed; bottom: 18vh; font-size: 42px; text-align: center; pointer-events: none; animation: up 3s ease-out forwards; }
+        .float small { display: block; font-size: 12px; font-weight: 700; color: #fff; background: rgba(5,13,16,.7); border-radius: 99px; padding: 1px 8px; }
         @keyframes up { 10% { opacity: 1; } from { opacity: 0; } to { opacity: 0; transform: translateY(-45vh); } }
+        @media (prefers-reduced-motion: reduce) { .new { animation: none; } }
       </style>
       <div class="toast" id="toast" role="status" hidden></div>
       <div class="panel" id="panel">
         <div class="head">
           <b id="title"></b>
-          <button id="min" title="Kecilkan" aria-label="Kecilkan">—</button>
-          <button id="leave" title="Keluar dari nobar" aria-label="Keluar dari nobar">✕</button>
+          <button id="min" title="Kecilkan" aria-label="Kecilkan"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <button id="leave" title="Keluar dari nobar" aria-label="Keluar dari nobar"><svg viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.500 6.500l-11 11"/></svg></button>
         </div>
-        <button class="tap" id="tap" hidden>▶ Klik untuk ikut memutar</button>
+        <button class="tap" id="tap" hidden><svg viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg>Klik untuk ikut memutar</button>
         <div class="info"><div id="status">Menghubungkan…</div><div class="people" id="people"></div></div>
-        <div class="list" id="list" role="log"><div class="empty" id="empty">💬 Belum ada pesan</div></div>
+        <div class="list" id="list" role="log"><div class="empty" id="empty">Belum ada pesan. Sapa dulu yuk!</div></div>
         <div class="typing" id="typing"></div>
         <div class="emojis" id="emojis"></div>
-        <form id="form"><input id="input" maxlength="300" placeholder="Tulis pesan…" autocomplete="off" aria-label="Pesan"><button>Kirim</button></form>
+        <form id="form"><input id="input" maxlength="300" placeholder="Tulis pesan" autocomplete="off" aria-label="Pesan"><button aria-label="Kirim pesan"><svg viewBox="0 0 24 24"><path d="M20.500 3.500 10 14M20.500 3.500 14 20.500l-4-6.500-6.500-4z"/></svg></button></form>
       </div>
-      <button class="pill" id="pill" hidden>🎬 Nobar <span class="badge" id="badge" hidden></span></button>`;
+      <button class="pill" id="pill" hidden>Nobar <span class="badge" id="badge" hidden></span></button>`;
     const $ = (id) => sh.getElementById(id);
     let unread = 0;
     let typingAt = 0;
@@ -427,7 +444,7 @@
       append(el, true);
       if (!await send('chat', { text, mid })) {
         el.classList.add('fail');
-        el.textContent = '⚠️ Gagal terkirim: ' + text;
+        el.textContent = 'Gagal terkirim: ' + text;
       }
     };
     $('input').oninput = () => {
@@ -446,7 +463,7 @@
       nag(name) {
         if (Date.now() - nagAt < 4000) return;
         nagAt = Date.now();
-        self.toast(`👑 Video diatur oleh ${name}`);
+        self.toast(`Video diatur oleh ${name}`);
       },
       needTap(on) { $('tap').hidden = !on; if (on && $('panel').hidden) minimise(false); },
       typing(names) { $('typing').textContent = names.length ? `${names.join(' & ')} sedang mengetik…` : ''; },
@@ -475,8 +492,8 @@
         list.forEach((m) => {
           const other = isHost && m.cid !== session.cid;
           const chip = document.createElement(other ? 'button' : 'span');
-          chip.className = 'chip';
-          chip.textContent = (host && host.cid === m.cid ? '👑 ' : '') + m.name + (m.cid === session.cid ? ' (kamu)' : '');
+          chip.className = 'chip' + (host && host.cid === m.cid ? ' host' : '');
+          chip.textContent = m.name + (m.cid === session.cid ? ' (kamu)' : '');
           if (other) {
             chip.title = `Jadikan ${m.name} host`;
             chip.onclick = () => { if (confirm(`Serahkan host ke ${m.name}?`)) send('transfer', { targetCid: m.cid }); };
@@ -485,12 +502,12 @@
         });
       },
       status(text) {
-        $('title').textContent = '🎬 ' + session.code;
+        $('title').textContent = session.code;
         if (text) { $('status').textContent = text; return; }
         const has = remote && isBili(remote.videoId);
         $('status').textContent = !has
           ? (isHost ? 'Buka video apa saja di Bilibili, nanti otomatis jadi video room.' : 'Menunggu host membuka video…')
-          : `${remote.playing ? '▶' : '⏸'} ${fmt(expectedPos(remote))} · ${isHost ? 'kamu yang mengatur video' : 'mengikuti ' + (host ? host.name : 'host')}`;
+          : `${remote.playing ? 'Diputar' : 'Dijeda'} di ${fmt(expectedPos(remote))}, ${isHost ? 'kamu yang mengatur' : 'mengikuti ' + (host ? host.name : 'host')}`;
       },
       destroy() { document.removeEventListener('fullscreenchange', mount); root.remove(); }
     };
@@ -504,6 +521,7 @@
     running = true;
     isHost = false; host = null; remote = null; playlist = []; index = -1; epoch = null; lastRev = -1;
     lastChatT = 0; lastReactT = 0; primed = false; adopted = null; leavingTo = ''; bestRtt = Infinity; pushing = false;
+    loadFont();
     ui = buildUi();
     ui.status('Menghubungkan…');
     const me = session;

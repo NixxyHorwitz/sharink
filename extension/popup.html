@@ -3,136 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sharink</title>
+  <link rel="stylesheet" href="ui/theme.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="popup-container">
-    <!-- Big Romantic Banner with Couple Photo -->
-    <div class="banner-wrapper">
-      <div class="romantic-banner">
-        <img src="couple.jpg" alt="Fahri & Jihan" id="bannerImg" class="banner-image">
-        <div class="banner-overlay"></div>
-        
-        <!-- Top bar inside banner -->
-        <div class="banner-top-bar">
-          <div class="banner-badge">
-            <span class="status-dot-pulse" id="statusDot"></span>
-            <span id="connectionBadge" class="banner-status-text">Online</span>
-          </div>
-          <button id="btnOpenOptions" class="btn-glass" title="Pengaturan Server">⚙️</button>
-        </div>
-
-        <!-- Banner bottom title -->
-        <div class="banner-caption">
-          <div class="couple-names">Fahri <span class="heart-anim">❤️</span> Jihan</div>
-          <div class="couple-sub">Selalu terhubung, di mana pun berada ✨</div>
-        </div>
-      </div>
-
-      <!-- Overlapping Dual Avatars (Fahri & Jihan) -->
-      <div class="avatars-overlap-row">
-        <div class="avatar-box">
-          <img src="fahri.jpg" alt="Fahri" class="avatar-photo" title="Fahri">
-          <span class="avatar-name">Fahri</span>
-        </div>
-        <div class="avatar-heart-bridge">
-          <span class="heart-pulse-icon">💖</span>
-        </div>
-        <div class="avatar-box">
-          <img src="jihan.jpg" alt="Jihan" class="avatar-photo" title="Jihan">
-          <span class="avatar-name">Jihan</span>
-        </div>
-      </div>
+  <header class="top">
+    <img src="couple.jpg" alt="Fahri dan Jihan" id="bannerImg" class="top-photo">
+    <div class="top-bar">
+      <span class="top-status" id="connectionStatus"><span class="status-dot"></span><span id="connectionBadge">Menghubungkan…</span></span>
+      <button type="button" id="btnOpenOptions" class="top-btn" title="Pengaturan" aria-label="Pengaturan"><svg class="i"><use href="ui/icons.svg#gear"/></svg></button>
     </div>
+    <h1>Fahri &amp; Jihan</h1>
+  </header>
+  <div id="heartsContainer" class="hearts" aria-hidden="true"></div>
 
-    <!-- Floating hearts animation canvas -->
-    <div id="heartsContainer" class="hearts-container"></div>
+  <button type="button" id="btnUpdate" class="update-bar" hidden></button>
 
-    <button id="btnUpdate" class="btn update-banner" hidden></button>
-
-    <!-- Active Tab Send Card -->
-    <section class="card active-tab-card">
-      <div class="tab-preview">
-        <div class="tab-icon-wrap">🌐</div>
-        <div class="tab-details">
-          <div id="currentTabTitle" class="tab-title">Memuat info tab...</div>
-          <div id="currentTabUrl" class="tab-url">...</div>
-        </div>
-      </div>
-      <button id="btnSendCurrentTab" class="btn btn-love-gradient">
-        <span class="btn-icon-symbol">💌</span>
-        <span class="btn-text-content">Kirim Tab ke Pasangan</span>
-      </button>
-      <div id="sendFeedback" class="feedback-msg"></div>
+  <main>
+    <section class="tab-card">
+      <div id="currentTabTitle" class="tab-title">Memuat tab…</div>
+      <div id="currentTabUrl" class="tab-url">&nbsp;</div>
+      <button type="button" id="btnSendCurrentTab" class="btn btn-main btn-block"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim tab ini</button>
+      <details class="manual">
+        <summary>Kirim link lain</summary>
+        <form class="row" id="manualForm" novalidate>
+          <input type="url" id="manualUrlInput" placeholder="https://" aria-label="Link">
+          <button type="submit" id="btnSendManual" class="btn">Kirim</button>
+        </form>
+      </details>
+      <p id="sendFeedback" class="feedback" role="status"></p>
     </section>
 
-    <!-- Nobar Bilibili -->
-    <section class="card nobar-card">
+    <section class="nobar night">
       <div class="nobar-head">
-        <span class="nobar-title">🎬 Nobar Bilibili</span>
-        <input type="text" id="nobarName" class="nobar-name" maxlength="24" placeholder="Nama kamu" aria-label="Nama kamu" autocomplete="off" spellcheck="false">
+        <h2>Nobar Bilibili</h2>
+        <input type="text" id="nobarName" maxlength="24" placeholder="Nama kamu" aria-label="Nama kamu" autocomplete="off" spellcheck="false">
       </div>
-      <div id="nobarInfo" class="nobar-info">Memeriksa room…</div>
-      <div class="nobar-actions">
-        <button id="btnNobarStart" class="btn btn-love-gradient" hidden>▶ Nobar video ini</button>
-        <button id="btnNobarJoin" class="btn btn-nobar-join" hidden>💞 Gabung nobar</button>
-        <button id="btnNobarOpen" class="btn btn-nobar-join" hidden>Buka Bilibili</button>
-        <button id="btnNobarStop" class="btn btn-nobar-join" hidden>Keluar dari nobar</button>
-      </div>
+      <p id="nobarInfo" class="nobar-info" role="status">Memeriksa room…</p>
+      <button type="button" id="btnNobarStart" class="btn btn-cream btn-block" hidden><svg class="i"><use href="ui/icons.svg#play"/></svg>Nobar video ini</button>
+      <button type="button" id="btnNobarJoin" class="btn btn-cream btn-block" hidden><svg class="i"><use href="ui/icons.svg#link"/></svg>Gabung nobar</button>
+      <button type="button" id="btnNobarOpen" class="btn btn-block" hidden>Buka Bilibili</button>
+      <button type="button" id="btnNobarStop" class="btn btn-block" hidden><svg class="i"><use href="ui/icons.svg#exit"/></svg>Keluar dari nobar</button>
     </section>
 
-    <!-- Pair Code Bar (Compact Inline) -->
-    <section class="card compact-pair-card">
-      <div class="pair-row">
-        <span class="pair-label">🔑 Pair Code:</span>
-        <div class="pair-input-wrap">
-          <input 
-            type="text" 
-            id="inputPairCode" 
-            placeholder="FAHRI-JIHAN" 
-            spellcheck="false"
-            autocomplete="off"
-          >
-        </div>
-        <button id="btnSavePairCode" class="btn-chip" title="Simpan Pair Code">Simpan</button>
-        <button id="btnRandomCode" class="btn-chip-ghost" title="Acak Kode">🎲</button>
+    <section class="pair">
+      <label class="label" for="inputPairCode">Kode pasangan</label>
+      <div class="row">
+        <input type="text" id="inputPairCode" class="code-input" placeholder="FAHRI-JIHAN" spellcheck="false" autocomplete="off">
+        <button type="button" id="btnRandomCode" class="btn btn-icon" title="Buat kode baru" aria-label="Buat kode baru"><svg class="i"><use href="ui/icons.svg#shuffle"/></svg></button>
+        <button type="button" id="btnSavePairCode" class="btn">Simpan</button>
       </div>
-      <div id="pairStatus" class="subtext-pair">Kode harus sama di kedua browser.</div>
+      <p id="pairStatus" class="pair-status">Harus sama di kedua laptop.</p>
     </section>
 
-    <!-- Manual Send (Collapsible Compact) -->
-    <details class="manual-dropdown">
-      <summary class="dropdown-trigger">
-        <span>✍️ Kirim link manual lainnya</span>
-        <span class="chevron">▾</span>
-      </summary>
-      <div class="dropdown-content">
-        <input type="url" id="manualUrlInput" placeholder="https://..." class="input-compact">
-        <button id="btnSendManual" class="btn btn-secondary-compact">Kirim</button>
+    <section class="history">
+      <div class="tabs">
+        <button type="button" id="tabReceivedBtn" class="active">Diterima <span id="receivedCount">0</span></button>
+        <button type="button" id="tabSentBtn">Terkirim <span id="sentCount">0</span></button>
       </div>
-    </details>
-
-    <!-- History (Compact Switcher) -->
-    <section class="card history-card">
-      <div class="history-nav">
-        <button id="tabReceivedBtn" class="history-nav-btn active">
-          📥 Diterima (<span id="receivedCount">0</span>)
-        </button>
-        <button id="tabSentBtn" class="history-nav-btn">
-          📤 Terkirim (<span id="sentCount">0</span>)
-        </button>
-      </div>
-      <div id="historyList" class="history-list">
-        <div class="empty-state">Belum ada link yang diterima.</div>
-      </div>
+      <div id="historyList" class="history-list"></div>
     </section>
+  </main>
 
-    <!-- Sweet Micro Footer -->
-    <footer class="micro-footer">
-      <span>Sharink &bull; Dibuat khusus dengan ❤️ untuk Fahri &amp; Jihan</span>
-      <button id="btnCheckUpdate" class="link-version" title="Cek update"></button>
-    </footer>
-  </div>
+  <footer><button type="button" id="btnCheckUpdate" title="Cek versi baru"></button></footer>
 
   <script src="popup.js"></script>
   <script src="popup-nobar.js"></script>

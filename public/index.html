@@ -3,165 +3,91 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#fff5f7">
-  <title>Sharink 💕 Fahri & Jihan</title>
+  <meta name="theme-color" content="#e4ecee">
+  <title>Sharink · Fahri &amp; Jihan</title>
   <link rel="icon" type="image/png" href="icon48.png">
+  <link rel="stylesheet" href="ui/theme.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="watch.css">
 </head>
 <body>
-  <div class="app-container">
-    <div class="home-grid">
-      <div class="home-col home-col-a">
-      <!-- Big Romantic Banner with Couple Photo -->
-      <div class="banner-wrapper">
-        <div class="romantic-banner">
-          <img src="couple.jpg" alt="Fahri & Jihan" id="bannerImg" class="banner-image">
-          <div class="banner-overlay"></div>
-        
-          <!-- Status badge inside banner -->
-          <div class="banner-top-bar">
-            <div class="status-pill" id="statusBadge">
-              <span class="status-dot"></span>
-              <span id="statusText">Belum Terhubung</span>
-            </div>
-            <span class="banner-love-badge">💕 Fahri &amp; Jihan</span>
-          </div>
-
-          <!-- Banner bottom caption -->
-          <div class="banner-caption">
-            <h1 class="brand-title">
-              <span>Fahri</span>
-              <span class="heart-pulse">❤️</span>
-              <span>Jihan</span>
-            </h1>
-            <p class="tagline">Sharink &bull; Dua hati, satu link yang selalu terhubung ✨</p>
-          </div>
-        </div>
-
-        <!-- Overlapping Dual Avatars (Fahri & Jihan) -->
-        <div class="avatars-overlap-row">
-          <div class="avatar-box">
-            <img src="fahri.jpg" alt="Fahri" class="avatar-photo" id="avatarFahri" title="Klik untuk lihat foto Fahri">
-            <span class="avatar-name">Fahri</span>
-          </div>
-          <div class="avatar-heart-bridge">
-            <span class="heart-pulse-icon">💖</span>
-          </div>
-          <div class="avatar-box">
-            <img src="jihan.jpg" alt="Jihan" class="avatar-photo" id="avatarJihan" title="Klik untuk lihat foto Jihan">
-            <span class="avatar-name">Jihan</span>
-          </div>
-        </div>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="./"><img src="ui/logo.png" alt="">Sharink</a>
+      <div class="status" id="statusBadge" role="status">
+        <span class="status-dot"></span>
+        <span id="statusText">Belum terhubung</span>
       </div>
+    </header>
 
-      <!-- Watch YouTube Together entry -->
-      <a href="watch.html" class="watch-cta">
-        <span class="watch-cta-icon">🎬</span>
-        <span class="watch-cta-text">
-          <strong>Nonton YouTube Bareng</strong>
-          <small>Tanpa login, tinggal join room &amp; nonton barengan</small>
+    <main class="home">
+      <section class="photo">
+        <img src="couple.jpg" alt="Fahri dan Jihan" id="bannerImg" class="photo-img">
+        <div class="photo-foot">
+          <h1>Fahri &amp; Jihan</h1>
+          <div class="photo-picks">
+            <button type="button" id="avatarFahri" title="Foto Fahri" aria-label="Tampilkan foto Fahri"><img src="fahri.jpg" alt=""></button>
+            <button type="button" id="avatarJihan" title="Foto Jihan" aria-label="Tampilkan foto Jihan"><img src="jihan.jpg" alt=""></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="send">
+        <h2>Kirim link</h2>
+        <form id="sendForm" novalidate>
+          <label class="label" for="linkUrlInput">Link</label>
+          <input type="url" id="linkUrlInput" placeholder="https://" autocomplete="off" inputmode="url">
+          <label class="label" for="linkTitleInput">Pesan <span class="optional">(boleh kosong)</span></label>
+          <input type="text" id="linkTitleInput" placeholder="Lucu banget, tonton deh" autocomplete="off">
+          <button type="submit" id="btnSend" class="btn btn-main btn-block"><svg class="i"><use href="ui/icons.svg#send"/></svg>Kirim link</button>
+          <p id="sendFeedback" class="feedback" role="status"></p>
+        </form>
+
+        <div class="pair">
+          <div class="pair-head">
+            <label class="label" for="pairCodeInput">Kode pasangan</label>
+            <span id="deviceCount" class="pair-count"></span>
+          </div>
+          <div class="row">
+            <input type="text" id="pairCodeInput" class="code-input" value="FAHRI-JIHAN" autocomplete="off" spellcheck="false">
+            <button type="button" id="btnGenerate" class="btn btn-icon" title="Buat kode baru" aria-label="Buat kode baru"><svg class="i"><use href="ui/icons.svg#shuffle"/></svg></button>
+            <button type="button" id="btnJoin" class="btn">Sambungkan</button>
+          </div>
+          <p class="hint">Kodenya harus sama di semua perangkat kalian.</p>
+        </div>
+      </section>
+
+      <a href="watch.html" class="watch-tile night">
+        <span class="watch-tile-text">
+          <strong>Nonton YouTube bareng</strong>
+          <span>Putar, jeda, dan ngobrol di waktu yang sama.</span>
         </span>
-        <span class="watch-cta-arrow">&rarr;</span>
+        <span class="btn btn-cream"><svg class="i"><use href="ui/icons.svg#film"/></svg>Masuk room</span>
       </a>
 
-      <!-- Download Extension Card for Direct Web Visitors -->
-      <section class="download-card">
-        <h3 class="download-title">💻 Pasang di Laptop / Komputer</h3>
-        <p class="download-desc">Unduh ekstensi browser untuk Chrome, Edge &amp; Brave agar bisa kirim tab sekejap!</p>
-        <a href="sharink-extension.zip" download="sharink-extension.zip" class="btn-download-zip">
-          <span>📥</span>
-          <span>Unduh Ekstensi Browser (.zip)</span>
-        </a>
-        <details class="download-instructions">
-          <summary>📖 3 Langkah Cepat Pasang di Browser</summary>
-          <ol class="download-steps">
-            <li>Klik tombol unduh di atas, lalu <strong>ekstrak file .zip</strong> di laptop.</li>
-            <li>Buka <code>chrome://extensions</code> atau <code>edge://extensions</code> di browser.</li>
-            <li>Nyalakan <strong>Developer mode</strong> di pojok kanan &rarr; klik <strong>Load unpacked</strong> &rarr; pilih folder yang diekstrak tadi. Selesai!</li>
+      <section class="inbox">
+        <div class="inbox-head">
+          <h2>Link diterima</h2>
+          <label class="switch"><input type="checkbox" id="autoOpenToggle">Buka otomatis</label>
+        </div>
+        <div id="linksList" class="links"></div>
+      </section>
+
+      <section class="install">
+        <div>
+          <h2>Ekstensi untuk laptop</h2>
+          <p>Kirim tab sekali klik, dan nobar langsung di Bilibili.</p>
+        </div>
+        <a href="sharink-extension.zip" download="sharink-extension.zip" class="btn"><svg class="i"><use href="ui/icons.svg#download"/></svg>Unduh ekstensi</a>
+        <details>
+          <summary>Cara pasang <svg class="i"><use href="ui/icons.svg#down"/></svg></summary>
+          <ol>
+            <li>Ekstrak file .zip ke folder yang tidak akan dihapus.</li>
+            <li>Buka <code>chrome://extensions</code> (atau <code>edge://extensions</code>), lalu nyalakan <b>Developer mode</b>.</li>
+            <li>Klik <b>Load unpacked</b> dan pilih folder tadi.</li>
           </ol>
         </details>
       </section>
-
-      </div>
-
-      <div class="home-col home-col-b">
-      <!-- Pairing Card -->
-      <section class="card pair-card">
-        <label class="label" for="pairCodeInput">Pair Code Pasangan</label>
-        <div class="input-group">
-          <input 
-            type="text" 
-            id="pairCodeInput" 
-            placeholder="FAHRI-JIHAN" 
-            value="FAHRI-JIHAN"
-            autocomplete="off"
-            spellcheck="false"
-          >
-          <button id="btnJoin" class="btn btn-primary">Sambungkan</button>
-        </div>
-        <div class="pair-actions">
-          <button id="btnGenerate" class="btn-text">🎲 Buat Kode Baru</button>
-          <span id="deviceCount" class="device-count"></span>
-        </div>
-      </section>
-
-      <!-- Send Link Card -->
-      <section class="card send-card">
-        <h2 class="card-title">💌 Kirim Link ke Pasangan</h2>
-        <div class="form-group">
-          <input 
-            type="url" 
-            id="linkUrlInput" 
-            placeholder="https://contoh.com/artikel-atau-video"
-            required
-          >
-        </div>
-        <div class="form-group">
-          <input 
-            type="text" 
-            id="linkTitleInput" 
-            placeholder="Pesan / Judul link (opsional)"
-          >
-        </div>
-        <button id="btnSend" class="btn btn-love btn-block">
-          💖 Kirim Link Sekarang
-        </button>
-        <p id="sendFeedback" class="feedback-msg"></p>
-      </section>
-
-      <!-- Received Links Card -->
-      <section class="card received-card">
-        <div class="card-header-flex">
-          <h2 class="card-title">📥 Link Diterima</h2>
-          <label class="switch-label">
-            <input type="checkbox" id="autoOpenToggle">
-            <span>Buka otomatis</span>
-          </label>
-        </div>
-        <div id="linksList" class="links-list">
-          <div class="empty-state">
-            Belum ada link yang diterima. Hubungkan kode yang sama di browser laptop dan kirim link!
-          </div>
-        </div>
-      </section>
-
-      </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="app-footer">
-      <details>
-        <summary>ℹ️ Cara Pasang Ekstensi di Laptop</summary>
-        <ol class="help-list">
-          <li>Buka <code>chrome://extensions</code> atau <code>edge://extensions</code> di laptop.</li>
-          <li>Aktifkan <strong>Developer mode</strong> di pojok kanan atas.</li>
-          <li>Klik <strong>Load unpacked</strong> &rarr; pilih folder <code>extension</code>.</li>
-          <li>Pastikan Pair Code sama (default: <code>FAHRI-JIHAN</code>).</li>
-        </ol>
-      </details>
-      <p class="copyright">&copy; 2026 Sharink &bull; Khusus untuk Fahri &amp; Jihan ❤️</p>
-    </footer>
+    </main>
   </div>
 
   <script src="app.js"></script>

@@ -2,7 +2,7 @@
 let currentTab = null;
 let activeHistoryTab = 'received';
 
-const statusDot = document.getElementById('statusDot');
+const connectionStatus = document.getElementById('connectionStatus');
 const connectionBadge = document.getElementById('connectionBadge');
 const btnOpenOptions = document.getElementById('btnOpenOptions');
 const currentTabTitle = document.getElementById('currentTabTitle');
@@ -14,7 +14,7 @@ const btnSavePairCode = document.getElementById('btnSavePairCode');
 const btnRandomCode = document.getElementById('btnRandomCode');
 const pairStatus = document.getElementById('pairStatus');
 const manualUrlInput = document.getElementById('manualUrlInput');
-const btnSendManual = document.getElementById('btnSendManual');
+const manualForm = document.getElementById('manualForm');
 const tabReceivedBtn = document.getElementById('tabReceivedBtn');
 const tabSentBtn = document.getElementById('tabSentBtn');
 const historyList = document.getElementById('historyList');
@@ -22,7 +22,6 @@ const receivedCount = document.getElementById('receivedCount');
 const sentCount = document.getElementById('sentCount');
 const heartsContainer = document.getElementById('heartsContainer');
 const bannerImg = document.getElementById('bannerImg');
-const avatarPhotos = document.querySelectorAll('.avatar-photo');
 
 // Banner image toggle / interactive switch
 if (bannerImg) {
@@ -30,7 +29,7 @@ if (bannerImg) {
   let bannerIdx = 0;
 
   bannerImg.style.cursor = 'pointer';
-  bannerImg.title = 'Klik untuk ganti foto banner 💕';
+  bannerImg.title = 'Klik untuk ganti foto';
 
   bannerImg.addEventListener('click', () => {
     bannerIdx = (bannerIdx + 1) % bannerImages.length;
@@ -39,21 +38,6 @@ if (bannerImg) {
       bannerImg.src = bannerImages[bannerIdx];
       bannerImg.style.opacity = '1';
     }, 120);
-    triggerHeartBurst();
-  });
-
-  avatarPhotos.forEach((img) => {
-    img.style.cursor = 'pointer';
-    img.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const targetSrc = img.getAttribute('src');
-      bannerImg.style.opacity = '0.5';
-      setTimeout(() => {
-        bannerImg.src = targetSrc;
-        bannerImg.style.opacity = '1';
-      }, 120);
-      triggerHeartBurst();
-    });
   });
 }
 
@@ -94,7 +78,6 @@ async function init() {
     // If no pair code set yet, default to sweet couple code FAHRI-JIHAN
     const initialCode = res.pairCode || 'FAHRI-JIHAN';
     inputPairCode.value = initialCode;
-    pairStatus.textContent = `Tersambung ke Pair: ${initialCode}`;
 
     if (!res.pairCode) {
       // Auto-save default code so user doesn't even need to type!
@@ -107,20 +90,13 @@ async function init() {
   });
 
   // 3. Check connection status with background worker
-  chrome.runtime.sendMessage({ type: 'GET_STATUS' }, (status) => {
-    if (status) {
-      if (status.wsConnected) {
-        statusDot.className = 'status-indicator online';
-        connectionBadge.textContent = 'WS Online';
-      } else if (status.pollingActive) {
-        statusDot.className = 'status-indicator online';
-        connectionBadge.textContent = 'Vercel Online';
-      } else {
-        statusDot.className = 'status-indicator offline';
-        connectionBadge.textContent = 'Offline';
-      }
-    }
-  });
+  chrome.runtime.sendMessage({ type: 'GET_STATUS' }, showConnection);
+}
+
+function showConnection(status) {
+  const on = !!(status && (status.wsConnected || status.pollingActive));
+  connectionStatus.classList.toggle('connected', on);
+  connectionBadge.textContent = on ? 'Terhubung' : 'Tidak terhubung';
 }
 
 // Open Options Page
@@ -136,20 +112,15 @@ btnOpenOptions.addEventListener('click', () => {
 btnSavePairCode.addEventListener('click', () => {
   const code = inputPairCode.value.trim().toUpperCase();
   if (!code) {
-    pairStatus.textContent = '⚠️ Masukkan kode yang valid!';
+    pairStatus.textContent = 'Isi kodenya dulu.';
     return;
   }
 
   chrome.storage.local.set({ pairCode: code }, () => {
-    pairStatus.textContent = `Tersimpan: ${code}`;
+    pairStatus.textContent = 'Tersimpan. Pakai kode ini juga di laptop pasanganmu.';
     chrome.runtime.sendMessage({ type: 'RECONNECT' });
     setTimeout(() => {
-      chrome.runtime.sendMessage({ type: 'GET_STATUS' }, (status) => {
-        if (status?.wsConnected) {
-          statusDot.className = 'status-indicator online';
-          connectionBadge.textContent = 'Online (WS)';
-        }
-      });
+      chrome.runtime.sendMessage({ type: 'GET_STATUS' }, showConnection);
     }, 1000);
   });
 });
@@ -171,8 +142,8 @@ btnSendCurrentTab.addEventListener('click', async () => {
 
   triggerHeartBurst();
   btnSendCurrentTab.disabled = true;
-  sendFeedback.className = 'feedback-msg';
-  sendFeedback.textContent = 'Mengirim tab dengan cinta...';
+  sendFeedback.className = 'feedback';
+  sendFeedback.textContent = 'Mengirim…';
 
   chrome.runtime.sendMessage({
     type: 'SEND_ACTIVE_TAB',
@@ -181,22 +152,23 @@ btnSendCurrentTab.addEventListener('click', async () => {
   }, (response) => {
     btnSendCurrentTab.disabled = false;
     if (response?.success) {
-      sendFeedback.className = 'feedback-msg success';
-      sendFeedback.textContent = '💖 Link berhasil terkirim ke pasangan!';
+      sendFeedback.className = 'feedback success';
+      sendFeedback.textContent = 'Terkirim ke pasanganmu.';
       // Refresh sent list
       chrome.storage.local.get(['receivedLinks', 'sentLinks'], (res) => {
         updateHistory(res.receivedLinks || [], res.sentLinks || []);
       });
       setTimeout(() => { sendFeedback.textContent = ''; }, 3500);
     } else {
-      sendFeedback.className = 'feedback-msg error';
-      sendFeedback.textContent = '❌ Gagal: ' + (response?.error || 'Periksa server');
+      sendFeedback.className = 'feedback error';
+      sendFeedback.textContent = 'Gagal terkirim: ' + (response?.error || 'server tidak bisa dihubungi');
     }
   });
 });
 
 // Send Manual URL
-btnSendManual.addEventListener('click', () => {
+manualForm.addEventListener('submit', (e) => {
+  e.preventDefault();
   const url = manualUrlInput.value.trim();
   if (!url) return;
 
@@ -208,9 +180,12 @@ btnSendManual.addEventListener('click', () => {
   }, (response) => {
     if (response?.success) {
       manualUrlInput.value = '';
-      sendFeedback.className = 'feedback-msg success';
-      sendFeedback.textContent = '💖 Link manual terkirim!';
+      sendFeedback.className = 'feedback success';
+      sendFeedback.textContent = 'Terkirim ke pasanganmu.';
       setTimeout(() => { sendFeedback.textContent = ''; }, 3000);
+    } else {
+      sendFeedback.className = 'feedback error';
+      sendFeedback.textContent = 'Gagal terkirim: ' + (response?.error || 'server tidak bisa dihubungi');
     }
   });
 });
@@ -243,59 +218,36 @@ function loadHistoryView() {
   });
 }
 
+// Built from DOM nodes only: titles and names come from other people
 function renderHistoryItems(items) {
+  historyList.textContent = '';
   if (!items || items.length === 0) {
-    historyList.innerHTML = `<div class="empty-state">Belum ada riwayat ${activeHistoryTab === 'received' ? 'link masuk' : 'link terkirim'}.</div>`;
+    const empty = document.createElement('p');
+    empty.className = 'history-empty';
+    empty.textContent = activeHistoryTab === 'received' ? 'Belum ada link dari pasanganmu.' : 'Kamu belum mengirim link.';
+    historyList.appendChild(empty);
     return;
   }
 
-  historyList.innerHTML = items.slice(0, 15).map(item => {
+  items.slice(0, 15).forEach((item) => {
+    const raw = String(item.url || '').trim();
+    const url = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
     const time = new Date(item.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const safeTitle = escapeHtml(item.title || item.url);
-    const rawUrl = item.url || '';
-    const encodedUrl = encodeURIComponent(rawUrl);
-
-    return `
-      <div class="history-item" data-url="${encodedUrl}" title="Klik untuk membuka link">
-        <div class="history-item-content">
-          <div class="history-item-title" title="${safeTitle}">${safeTitle}</div>
-          <div class="history-item-meta">${item.sender || 'Pasangan'} &bull; ${time}</div>
-        </div>
-        <button class="btn-open-link" data-url="${encodedUrl}">Buka ↗</button>
-      </div>
-    `;
-  }).join('');
-}
-
-// Delegated click listener (fixes CSP inline onclick issue)
-historyList.addEventListener('click', (e) => {
-  const target = e.target.closest('[data-url]');
-  if (target) {
-    e.preventDefault();
-    e.stopPropagation();
-    const encoded = target.getAttribute('data-url');
-    if (encoded) {
-      let url = decodeURIComponent(encoded).trim();
-      if (!url.startsWith('http://') && !url.startsWith('https://')) {
-        url = 'https://' + url;
-      }
-      chrome.tabs.create({ url });
-    }
-  }
-});
-
-function escapeHtml(str) {
-  return String(str || '').replace(/[&<>'"]/g, tag => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    "'": '&#39;',
-    '"': '&quot;'
-  }[tag] || tag));
-}
-
-function escapeQuotes(str) {
-  return String(str || '').replace(/'/g, "\\'");
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'history-item';
+    row.title = url;
+    const text = document.createElement('span');
+    const title = document.createElement('b');
+    title.textContent = item.title || url;
+    const meta = document.createElement('small');
+    meta.textContent = `${item.sender || 'Pasangan'}, ${time}`;
+    text.append(title, meta);
+    row.appendChild(text);
+    row.insertAdjacentHTML('beforeend', '<svg class="i"><use href="ui/icons.svg#right"/></svg>');
+    row.addEventListener('click', () => chrome.tabs.create({ url }));
+    historyList.appendChild(row);
+  });
 }
 
 init();

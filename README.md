@@ -159,6 +159,8 @@ Room Bilibili terpisah dari room YouTube di web. Kodenya di `extension/nobar.js`
 
 Ekstensi mengecek versi baru tiap 6 jam. Klik **Update** di popup; sekali saja pilih folder ekstensinya, setelah itu tinggal klik.
 
+Warna, font, dan ikon dipakai bersama oleh web dan ekstensi: ubah di `public/ui/`, skrip di bawah menyalinnya ke ekstensi.
+
 Untuk merilis versi baru: naikkan `version` di `extension/manifest.json`, jalankan `python scripts/build-extension.py`, lalu deploy.
 
 ---

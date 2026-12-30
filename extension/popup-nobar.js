@@ -19,12 +19,12 @@
   async function begin(target) {
     const name = $('nobarName').value.trim().slice(0, 24);
     if (!name) { $('nobarInfo').textContent = 'Isi nama kamu dulu ya.'; $('nobarName').focus(); return; }
-    if (!code()) { $('nobarInfo').textContent = 'Isi Pair Code dulu ya.'; $('inputPairCode').focus(); return; }
+    if (!code()) { $('nobarInfo').textContent = 'Isi kode pasangan dulu ya.'; $('inputPairCode').focus(); return; }
     await chrome.storage.local.set({ nobarName: name });
     const session = { room: roomFor(code()), code: code(), name, cid: 'x_' + random().slice(0, 16), secret: random(), hostKey: '', server: server() };
     const r = await chrome.runtime.sendMessage({ type: 'NOBAR_START', session, ...target });
     if (r && r.ok) window.close();
-    else $('nobarInfo').textContent = '⚠️ Gagal memulai nobar. Coba lagi.';
+    else $('nobarInfo').textContent = 'Gagal memulai nobar. Coba lagi.';
   }
 
   async function refresh() {
@@ -52,13 +52,13 @@
     if (c !== code()) return; // code changed while we were asking
 
     if (failed) {
-      $('nobarInfo').textContent = '⚠️ Server tidak bisa dihubungi. Cek koneksi internet.';
+      $('nobarInfo').textContent = 'Server tidak bisa dihubungi. Cek koneksi internet.';
       show();
     } else if (people.length) {
       $('nobarInfo').textContent = `${people.map(p => p.name).join(', ')} sedang nobar${title ? ': ' + title : ''}`;
       show('btnNobarJoin');
     } else if (onVideo()) {
-      $('nobarInfo').textContent = `Mulai dari tab ini. Pasanganmu tinggal klik Gabung dengan Pair Code ${c}.`;
+      $('nobarInfo').textContent = `Mulai dari tab ini. Pasanganmu tinggal klik Gabung dengan kode ${c}.`;
       show('btnNobarStart');
     } else {
       $('nobarInfo').textContent = 'Buka video di bilibili.tv, lalu klik ikon Sharink lagi.';
@@ -81,10 +81,10 @@
   const openUpdate = () => chrome.tabs.create({ url: 'update.html' });
   $('btnUpdate').addEventListener('click', openUpdate);
   $('btnCheckUpdate').addEventListener('click', openUpdate);
-  $('btnCheckUpdate').textContent = `v${chrome.runtime.getManifest().version} · cek update`;
+  $('btnCheckUpdate').textContent = `Versi ${chrome.runtime.getManifest().version}, cek update`;
   chrome.storage.local.get(['updateVersion']).then(({ updateVersion }) => {
     if (!updateVersion || updateVersion === chrome.runtime.getManifest().version) return;
-    $('btnUpdate').textContent = `🔄 Update ke versi ${updateVersion}`;
+    $('btnUpdate').textContent = `Update ke versi ${updateVersion}`;
     $('btnUpdate').hidden = false;
   });
 

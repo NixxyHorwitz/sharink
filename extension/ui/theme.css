@@ -1,0 +1,355 @@
+/* theme.css - shared look of the Sharink website and extension.
+   Edit it here in public/ui/; scripts/build-extension.py copies it into extension/ui/.
+   Colours come from Fahri & Jihan's photo: night sky, cream railing, red neon. */
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("jakarta.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --ink: #10242c;
+  --red: #d9283b;
+  --red-deep: #b91c2e;
+  --glow: #ff6b77;
+  --cream: #f4e3bf;
+  --ok: #1c8257;
+
+  --bg: #e4ecee;
+  --surface: #fbfcfb;
+  --field: #ffffff;
+  --soft: #dce7e9;
+  --line: #c6d4d7;
+  --text: var(--ink);
+  --muted: #4f656c;
+  --accent: var(--red);
+  --shadow: 0 1px 2px rgba(16, 36, 44, 0.06), 0 10px 30px -14px rgba(16, 36, 44, 0.28);
+  color-scheme: light;
+}
+
+.night {
+  --bg: #0b1a20;
+  --surface: #132830;
+  --field: #0d1e25;
+  --soft: #1d3740;
+  --line: #28444d;
+  --text: #f3f0e7;
+  --muted: #a0b6bb;
+  --accent: var(--glow);
+  --ok: #4fc795;
+  --shadow: none;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", system-ui, "Segoe UI", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+/* Icons: <svg class="i"><use href="ui/icons.svg#name"/></svg> */
+.i {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--soft);
+  color: var(--text);
+  transition: background-color 0.15s, transform 0.15s;
+  touch-action: manipulation;
+}
+
+.btn:hover {
+  background: color-mix(in srgb, var(--soft) 80%, var(--text));
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-main {
+  background: var(--red);
+  color: #fff;
+}
+
+.btn-main:hover {
+  background: var(--red-deep);
+}
+
+.btn-cream {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.btn-cream:hover {
+  background: #fff3d6;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-icon {
+  width: 44px;
+  padding: 0;
+}
+
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Fields */
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+input[type="text"],
+input[type="url"] {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  transition: border-color 0.15s;
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+  font-weight: 500;
+}
+
+input[type="text"]:focus,
+input[type="url"]:focus,
+input[type="text"]:focus-visible,
+input[type="url"]:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.code-input[type="text"] {
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Switch */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch input {
+  appearance: none;
+  flex-shrink: 0;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 99px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background-color 0.18s;
+}
+
+.switch input::after {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.18s;
+}
+
+.switch input:checked {
+  background: var(--red);
+}
+
+.switch input:checked::after {
+  transform: translateX(16px);
+}
+
+/* Connection status */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b9853a;
+}
+
+.status.connected {
+  color: var(--ok);
+}
+
+.status.connected .status-dot {
+  background: currentColor;
+}
+
+/* Brand */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand img {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.feedback {
+  min-height: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.feedback.success {
+  color: var(--ok);
+}
+
+.feedback.error {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

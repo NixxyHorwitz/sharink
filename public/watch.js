@@ -209,7 +209,7 @@
         hostKey = data.hostKey;
         store.set(hostKeyStorage(), hostKey);
       }
-      if (!isHost) toast('👑 Kamu host room ini. Kamu yang atur play, pause, prev & next.');
+      if (!isHost) toast('Kamu host room ini. Kamu yang atur play, pause, prev & next.');
       setHost(true);
     }
 
@@ -221,11 +221,11 @@
     if (typeof data.isHost === 'boolean') {
       if (data.isHost) setHost(true);
       // Forget the saved key only when the server said that key is no longer valid
-      else if (isHost) dropHost(hostInfo ? `👑 Host sekarang ${hostInfo.name}` : 'Kamu bukan host lagi', !!data.keyRejected);
+      else if (isHost) dropHost(hostInfo ? `Host sekarang ${hostInfo.name}` : 'Kamu bukan host lagi', !!data.keyRejected);
       else if (data.keyRejected) dropHost('', true);
     } else if (data.exists && hostInfo) {
       // Polls don't say who we are, but they do say who the host is
-      if (isHost && hostInfo.cid !== cid) dropHost(`👑 Host sekarang ${hostInfo.name}`, false);
+      if (isHost && hostInfo.cid !== cid) dropHost(`Host sekarang ${hostInfo.name}`, false);
       else if (!isHost && hostInfo.cid === cid && !claimingHost) {
         // The host handed the room to us: pick up the key right away
         claimingHost = true;
@@ -265,7 +265,7 @@
       playlist = data.playlist || [];
       currentIndex = data.index;
       if (remote.itemId && prevItem && remote.itemId !== prevItem && remote.by && remote.by !== name) {
-        toast(`🎬 ${remote.title || 'Video baru'}`);
+        toast(`${remote.title || 'Video baru'}`);
       }
       renderQueue();
     }
@@ -290,7 +290,7 @@
       handleSnapshot(await api('POST', { action, ...extra }));
       return true;
     } catch (e) {
-      toast('⚠️ ' + e.message);
+      toast('' + e.message);
       return false;
     }
   }
@@ -307,7 +307,7 @@
   function nagMember() {
     if (Date.now() - lastMemberNag < 4000) return;
     lastMemberNag = Date.now();
-    toast(`👑 Video diatur oleh host${hostInfo ? ' (' + hostInfo.name + ')' : ''}`);
+    toast(`Video diatur oleh host${hostInfo ? ' (' + hostInfo.name + ')' : ''}`);
   }
 
   // ---------- Host: remember the last position in this browser ----------
@@ -354,7 +354,7 @@
       playing: saved.playing
     });
     restorePending = false;
-    if (ok) toast(`⏯ Lanjut dari ${fmtTime(saved.pos)}`);
+    if (ok) toast(`Lanjut dari ${fmtTime(saved.pos)}`);
   }
 
   // ---------- YouTube player ----------
@@ -365,7 +365,7 @@
     window.onYouTubeIframeAPIReady = createPlayer;
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
-    s.onerror = () => toast('❌ Gagal memuat pemutar YouTube');
+    s.onerror = () => toast('Gagal memuat pemutar YouTube');
     document.head.appendChild(s);
   }
 
@@ -383,7 +383,7 @@
         onStateChange: onPlayerStateChange,
         onError: (e) => {
           const msgs = { 2: 'ID video tidak valid', 5: 'Video tidak bisa diputar di HTML5', 100: 'Video tidak ditemukan / privat', 101: 'Pemilik video melarang diputar di situs lain', 150: 'Pemilik video melarang diputar di situs lain' };
-          toast('⚠️ ' + (msgs[e.data] || 'Video gagal diputar'));
+          toast('' + (msgs[e.data] || 'Video gagal diputar'));
           // The host skips a broken video automatically
           if (isHost && currentIndex + 1 < playlist.length) setTimeout(() => send('next', { auto: true }), 1500);
         }
@@ -543,17 +543,17 @@
       .slice()
       .sort((a, b) => (a.cid === hostCid ? -1 : b.cid === hostCid ? 1 : a.cid === cid ? -1 : b.cid === cid ? 1 : a.name.localeCompare(b.name)))
       .forEach((m) => {
-        const label = (m.cid === hostCid ? '👑 ' : '') + m.name + (m.cid === cid ? ' (kamu)' : '');
+        const label = m.name + (m.cid === cid ? ' (kamu)' : '');
         const canTransfer = isHost && m.cid !== cid && m.cid !== hostCid;
         const chip = document.createElement(canTransfer ? 'button' : 'span');
-        chip.className = 'member-chip' + (m.cid === cid ? ' me' : '') + (canTransfer ? ' transferable' : '');
+        chip.className = 'member-chip' + (m.cid === cid ? ' me' : '') + (m.cid === hostCid ? ' host' : '') + (canTransfer ? ' transferable' : '');
         chip.textContent = label;
         if (canTransfer) {
           chip.type = 'button';
           chip.title = `Jadikan ${m.name} host`;
           const hint = document.createElement('span');
           hint.className = 'chip-action';
-          hint.textContent = '👑 Jadikan host';
+          hint.textContent = 'Jadikan host';
           chip.appendChild(hint);
           chip.addEventListener('click', () => transferHost(m));
         }
@@ -566,7 +566,7 @@
     if (!isHost) return;
     if (!confirm(`Serahkan host ke ${member.name}?\n\nKamu tidak bisa mengatur video lagi kecuali ${member.name} menyerahkannya kembali.`)) return;
     const ok = await send('transfer', { targetCid: member.cid });
-    if (ok) dropHost(`👑 Host diserahkan ke ${member.name}`, true);
+    if (ok) dropHost(`Host diserahkan ke ${member.name}`, true);
   }
 
   // ---------- Chat ----------
@@ -576,7 +576,7 @@
   function colorFor(str) {
     let h = 0;
     for (const ch of String(str)) h = (h * 31 + ch.codePointAt(0)) % 360;
-    return `hsl(${h}, 70%, 52%)`;
+    return `hsl(${h}, 68%, 74%)`;
   }
 
   function initialOf(str) {
@@ -634,7 +634,7 @@
     el.classList.remove('pending', 'failed');
     if (state !== 'sent') el.classList.add(state);
     const st = el.querySelector('.chat-status');
-    if (st) st.textContent = state === 'pending' ? '🕓' : state === 'failed' ? '⚠️ Gagal · ketuk untuk kirim ulang' : '✓';
+    if (st) st.textContent = state === 'pending' ? '…' : state === 'failed' ? 'Gagal. Ketuk untuk kirim ulang' : '✓';
   }
 
   function buildMessage(c, { mine, animate }) {
@@ -852,7 +852,7 @@
     if (SB.muted) return;
     if (SB.isLocked() && !warnedSoundLocked) {
       warnedSoundLocked = true;
-      toast('🔇 Ketuk layar sekali supaya soundboard bisa terdengar');
+      toast('Ketuk layar sekali supaya soundboard bisa terdengar');
     }
     const dur = await SB.play(id);
     duckVideo(Math.min(dur, 4));
@@ -877,12 +877,12 @@
       btn.classList.add('pop');
     }
     playRoomSound(id, '');
-    api('POST', { action: 'sound', sound: id }).then(handleSnapshot).catch((e) => toast('⚠️ ' + e.message));
+    api('POST', { action: 'sound', sound: id }).then(handleSnapshot).catch((e) => toast('' + e.message));
   }
 
   function renderVolumeUi() {
     $('sbVolume').value = Math.round(SB.volume * 100);
-    $('sbMute').textContent = SB.muted ? '🔇' : SB.volume < 0.4 ? '🔉' : '🔊';
+    $('sbMute').classList.toggle('muted', SB.muted);
     $('sbMute').title = SB.muted ? 'Nyalakan soundboard' : 'Bisukan soundboard';
     $('sbVolume').disabled = SB.muted;
   }
@@ -960,7 +960,7 @@
       void btn.offsetWidth; // restart the animation
       btn.classList.add('pop');
     }
-    api('POST', { action: 'react', emoji }).then(handleSnapshot).catch(() => toast('⚠️ Reaksi gagal terkirim'));
+    api('POST', { action: 'react', emoji }).then(handleSnapshot).catch(() => toast('Reaksi gagal terkirim'));
   }
 
   function renderControls() {
@@ -970,19 +970,20 @@
     let line = '';
     if (has) {
       const who = remote.by ? (remote.by === name ? 'kamu' : remote.by) : '';
-      line = (remote.playing ? '▶ Diputar' : '⏸ Dijeda') + (who ? ` oleh ${who}` : '');
+      line = (remote.playing ? 'Diputar' : 'Dijeda') + (who ? ` oleh ${who}` : '');
       if (playlist.length > 1) line += ` · ${currentIndex + 1}/${playlist.length}`;
     }
     $('nowPlaying').textContent = line;
 
-    $('btnToggle').textContent = has && remote.playing ? '⏸' : '▶';
+    $('btnToggle').classList.toggle('playing', !!(has && remote.playing));
+    $('btnToggle').setAttribute('aria-label', has && remote.playing ? 'Jeda' : 'Putar');
     $('btnPrev').disabled = !isHost || currentIndex <= 0;
     $('btnNext').disabled = !isHost || currentIndex < 0 || currentIndex >= playlist.length - 1;
     $('btnToggle').disabled = !isHost || !has;
 
     $('controlNote').textContent = isHost
       ? ''
-      : `👑 Play, pause, prev & next diatur oleh host${hostInfo ? ': ' + hostInfo.name + (hostInfo.online ? '' : ' (sedang offline)') : ''}. Kamu tetap bisa menambah antrean & chat.`;
+      : `Video diatur oleh ${hostInfo ? hostInfo.name + (hostInfo.online ? '' : ' (sedang offline)') : 'host'}. Kamu bisa menambah antrean dan ngobrol.`;
   }
 
   function renderQueue() {
@@ -992,7 +993,7 @@
     if (!playlist.length) {
       const li = document.createElement('li');
       li.className = 'queue-empty';
-      li.textContent = 'Antrean kosong. Tempel link YouTube lalu klik + Antrean.';
+      li.textContent = 'Kosong. Tempel link YouTube, lalu pilih Antrean.';
       list.appendChild(li);
       return;
     }
@@ -1008,10 +1009,10 @@
       meta.className = 'queue-meta';
       const title = document.createElement('div');
       title.className = 'queue-title';
-      title.textContent = (i === currentIndex ? '▶ ' : `${i + 1}. `) + (p.title || p.videoId);
+      title.textContent = p.title || p.videoId;
       const by = document.createElement('div');
       by.className = 'queue-by';
-      by.textContent = `oleh ${p.by}`;
+      by.textContent = i === currentIndex ? 'Sedang diputar' : `dari ${p.by}`;
       meta.append(title, by);
       li.append(img, meta);
       if (isHost) {
@@ -1023,14 +1024,15 @@
         rm.type = 'button';
         rm.className = 'queue-remove';
         rm.title = 'Hapus dari antrean';
-        rm.textContent = '✕';
+        rm.setAttribute('aria-label', 'Hapus dari antrean');
+        rm.innerHTML = '<svg class="i"><use href="ui/icons.svg#close"/></svg>';
         rm.addEventListener('click', (ev) => { ev.stopPropagation(); send('remove', { itemId: p.id }); });
         li.appendChild(rm);
       }
       list.appendChild(li);
     });
     const cur = list.querySelector('.current');
-    if (cur) cur.scrollIntoView({ block: 'nearest' });
+    if (cur) list.scrollTop = cur.offsetTop - list.offsetTop; // scroll the list only, never the page
   }
 
   // ---------- Join / leave ----------
@@ -1059,7 +1061,7 @@
       first = await api('POST', { action: 'hello' });
     } catch (e) {
       $('btnJoin').disabled = false;
-      $('joinError').textContent = '❌ ' + e.message;
+      $('joinError').textContent = '' + e.message;
       setStatus(false, 'Gagal terhubung');
       room = null;
       return;
@@ -1112,6 +1114,19 @@
     $('roomInput').value = roomFromUrl || store.get('sharink_watch_room', '') || store.get('sharink_pair_code', 'FAHRI-JIHAN');
     (savedName ? $('btnJoin') : $('nameInput')).focus();
 
+    // Tap a portrait instead of typing the name
+    const markWho = () => document.querySelectorAll('.who button').forEach((b) => {
+      const on = b.dataset.name.toLowerCase() === $('nameInput').value.trim().toLowerCase();
+      b.classList.toggle('picked', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    document.querySelectorAll('.who button').forEach(b => b.addEventListener('click', () => {
+      $('nameInput').value = b.dataset.name;
+      markWho();
+    }));
+    $('nameInput').addEventListener('input', markWho);
+    markWho();
+
     $('btnRandomRoom').addEventListener('click', () => { $('roomInput').value = randomRoom(); });
     $('btnJoin').addEventListener('click', join);
     [$('nameInput'), $('roomInput')].forEach((el) => el.addEventListener('keydown', (e) => {
@@ -1121,14 +1136,14 @@
     async function submitVideo(action) {
       const raw = $('videoInput').value;
       const id = parseVideoId(raw);
-      if (!id) { toast('⚠️ Link YouTube tidak dikenali'); return; }
+      if (!id) { toast('Link YouTube tidak dikenali'); return; }
       const btns = [$('btnPlayNow'), $('btnQueue')];
       btns.forEach(b => { b.disabled = true; });
       const ok = await send(action, { videoId: id, pos: parseStartTime(raw) });
       btns.forEach(b => { b.disabled = false; });
       if (ok) {
         $('videoInput').value = '';
-        if (action === 'add') toast('➕ Ditambahkan ke antrean');
+        if (action === 'add') toast('Ditambahkan ke antrean');
       }
     }
 
@@ -1195,7 +1210,7 @@
       }
       try {
         await navigator.clipboard.writeText(link);
-        toast('🔗 Link undangan disalin!');
+        toast('Link undangan disalin!');
       } catch (e) {
         prompt('Salin link undangan ini:', link);
       }
@@ -1220,4 +1235,5 @@
   }
 
   init();
+  renderQueue();
 })();

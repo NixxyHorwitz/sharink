@@ -1,42 +1,45 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="night">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#fff5f7">
-  <title>Nonton Bareng 🎬 Sharink</title>
+  <meta name="theme-color" content="#0b1a20">
+  <title>Nonton bareng · Sharink</title>
   <link rel="icon" type="image/png" href="icon48.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui/theme.css">
   <link rel="stylesheet" href="watch.css">
 </head>
 <body class="watch-body">
   <div class="watch-container">
     <header class="watch-header">
-      <a href="./" class="back-link" aria-label="Kembali ke Sharink">&larr; <span class="back-text">Sharink</span></a>
-      <h1 class="watch-title">🎬 <span class="title-long">Nonton YouTube </span>Bareng</h1>
-      <div class="status-pill" id="statusPill">
+      <a href="./" class="brand" aria-label="Kembali ke halaman utama Sharink"><img src="ui/logo.png" alt="">Sharink</a>
+      <div class="status" id="statusPill" role="status">
         <span class="status-dot"></span>
         <span id="statusText">Belum gabung</span>
       </div>
     </header>
 
     <!-- Join screen -->
-    <section class="card join-card" id="joinScreen">
-      <h2 class="card-title">🍿 Masuk ke Room</h2>
-      <p class="join-desc">Tanpa login. Pakai kode room yang sama, video akan diputar, dijeda &amp; dimajukan bersamaan.</p>
-      <div class="form-group">
-        <label class="label" for="nameInput">Nama kamu</label>
-        <input type="text" id="nameInput" maxlength="24" placeholder="Misal: Fahri" autocomplete="nickname">
+    <section class="join" id="joinScreen">
+      <h1>Nonton YouTube bareng</h1>
+      <p class="join-desc">Pakai kode room yang sama, dan video kalian selalu di detik yang sama.</p>
+
+      <div class="who" role="group" aria-label="Pilih nama">
+        <button type="button" data-name="Fahri"><img src="fahri.jpg" alt="">Fahri</button>
+        <button type="button" data-name="Jihan"><img src="jihan.jpg" alt="">Jihan</button>
       </div>
-      <div class="form-group">
-        <label class="label" for="roomInput">Kode room</label>
-        <div class="input-group">
-          <input type="text" id="roomInput" maxlength="32" placeholder="FAHRI-JIHAN" autocomplete="off" spellcheck="false">
-          <button type="button" id="btnRandomRoom" class="btn btn-ghost" title="Buat kode room baru">🎲</button>
-        </div>
+
+      <label class="label" for="nameInput">Nama kamu</label>
+      <input type="text" id="nameInput" maxlength="24" placeholder="Pilih di atas atau tulis sendiri" autocomplete="nickname">
+
+      <label class="label" for="roomInput">Kode room</label>
+      <div class="row">
+        <input type="text" id="roomInput" class="code-input" maxlength="32" placeholder="FAHRI-JIHAN" autocomplete="off" spellcheck="false">
+        <button type="button" id="btnRandomRoom" class="btn btn-icon" title="Buat kode baru" aria-label="Buat kode baru"><svg class="i"><use href="ui/icons.svg#shuffle"/></svg></button>
       </div>
-      <button type="button" id="btnJoin" class="btn btn-love btn-block">💞 Gabung &amp; Nonton</button>
-      <p id="joinError" class="feedback-msg error"></p>
+
+      <button type="button" id="btnJoin" class="btn btn-main btn-block">Masuk room</button>
+      <p id="joinError" class="feedback error" role="alert"></p>
     </section>
 
     <!-- Watch screen -->
@@ -45,106 +48,91 @@
         <div class="player-card">
           <div class="player-frame">
             <div id="player"></div>
-            <div class="sync-indicator" id="syncIndicator">⟳ Menyamakan…</div>
+            <div class="sync-indicator" id="syncIndicator">Menyamakan waktu…</div>
             <div class="reaction-layer" id="reactionLayer" aria-hidden="true"></div>
             <div class="player-placeholder" id="placeholder">
-              <span class="placeholder-emoji">📺</span>
-              <p>Belum ada video. Tempel link YouTube di bawah untuk mulai nonton bareng.</p>
+              <svg class="i"><use href="ui/icons.svg#film"/></svg>
+              <p>Belum ada video.<br>Tempel link YouTube di bawah untuk mulai.</p>
             </div>
             <button type="button" class="tap-overlay" id="tapOverlay" hidden>
-              <span>▶</span>
+              <span><svg class="i"><use href="ui/icons.svg#play"/></svg></span>
               <span>Ketuk untuk ikut nonton</span>
             </button>
           </div>
-        </div>
 
-        <section class="card control-card">
-          <div class="now-row">
+          <section class="controls">
+            <div class="host-controls" id="hostControls">
+              <button type="button" class="ctrl-btn" id="btnPrev" title="Video sebelumnya" aria-label="Video sebelumnya"><svg class="i"><use href="ui/icons.svg#prev"/></svg></button>
+              <button type="button" class="ctrl-btn ctrl-main" id="btnToggle" title="Putar / jeda" aria-label="Putar"><svg class="i i-play"><use href="ui/icons.svg#play"/></svg><svg class="i i-pause"><use href="ui/icons.svg#pause"/></svg></button>
+              <button type="button" class="ctrl-btn" id="btnNext" title="Video berikutnya" aria-label="Video berikutnya"><svg class="i"><use href="ui/icons.svg#next"/></svg></button>
+            </div>
             <div class="now-info">
               <div class="now-title" id="nowTitle">Belum ada video</div>
               <p class="now-playing" id="nowPlaying"></p>
             </div>
-            <div class="host-controls" id="hostControls">
-              <button type="button" class="ctrl-btn" id="btnPrev" title="Video sebelumnya">⏮</button>
-              <button type="button" class="ctrl-btn ctrl-main" id="btnToggle" title="Play / Pause">▶</button>
-              <button type="button" class="ctrl-btn" id="btnNext" title="Video berikutnya">⏭</button>
-            </div>
-          </div>
-          <p class="control-note" id="controlNote"></p>
-        </section>
+            <p class="control-note" id="controlNote"></p>
+          </section>
+        </div>
       </div>
 
       <div class="watch-extra">
-        <form class="card load-card" id="loadForm">
-          <div class="input-group">
-            <input type="text" id="videoInput" placeholder="Tempel link YouTube… (youtube.com/watch?v=… / youtu.be/…)" autocomplete="off" spellcheck="false">
-            <button type="submit" class="btn btn-primary host-only" id="btnPlayNow" title="Putar sekarang untuk semua">▶ Putar</button>
-            <button type="button" class="btn btn-ghost" id="btnQueue" title="Tambahkan ke antrean">+ Antrean</button>
-          </div>
+        <form class="load-form" id="loadForm">
+          <input type="text" id="videoInput" placeholder="Tempel link YouTube" aria-label="Link YouTube" autocomplete="off" spellcheck="false">
+          <button type="submit" class="btn btn-main host-only" id="btnPlayNow" title="Putar sekarang untuk semua"><svg class="i"><use href="ui/icons.svg#play"/></svg>Putar</button>
+          <button type="button" class="btn" id="btnQueue" title="Tambahkan ke antrean"><svg class="i"><use href="ui/icons.svg#plus"/></svg>Antrean</button>
         </form>
 
-        <section class="card queue-card">
-          <div class="card-header-flex">
-            <h2 class="card-title">📃 Antrean</h2>
+        <section class="queue">
+          <div class="queue-head">
+            <h2>Antrean</h2>
             <span class="queue-count" id="queueCount"></span>
           </div>
-          <ol class="queue-list" id="queueList">
-            <li class="queue-empty">Antrean kosong. Tempel link YouTube lalu klik + Antrean.</li>
-          </ol>
+          <ol class="queue-list" id="queueList"></ol>
         </section>
       </div>
 
       <aside class="watch-side">
-        <section class="card room-card">
+        <section class="room">
           <div class="room-row">
-            <div>
-              <span class="label">Room</span>
-              <div class="room-code" id="roomCode">-</div>
-            </div>
-            <div class="room-actions">
-              <button type="button" class="btn btn-ghost" id="btnInvite">🔗 Undang</button>
-              <button type="button" class="btn btn-ghost" id="btnLeave" title="Keluar room">🚪</button>
-            </div>
+            <div class="room-code" id="roomCode" title="Kode room">-</div>
+            <button type="button" class="btn btn-cream" id="btnInvite"><svg class="i"><use href="ui/icons.svg#link"/></svg>Undang</button>
+            <button type="button" class="btn btn-icon" id="btnLeave" title="Keluar room" aria-label="Keluar room"><svg class="i"><use href="ui/icons.svg#exit"/></svg></button>
           </div>
           <div class="members" id="membersList"></div>
           <p class="members-hint" id="membersHint" hidden>Ketuk nama penonton untuk menyerahkan host.</p>
           <p class="storage-warning" id="storageWarning" hidden>
-            ⚠️ Server belum memakai penyimpanan bersama (Upstash). Kalau sinkron kadang meleset, tambahkan integrasi Upstash Redis di Vercel.
+            Server belum memakai penyimpanan bersama (Upstash), jadi sinkronnya bisa meleset. Tambahkan integrasi Upstash Redis di Vercel.
           </p>
         </section>
 
-        <section class="card chat-card">
-          <h2 class="card-title">💬 Obrolan</h2>
+        <section class="chat">
           <div class="chat-body">
-            <div class="chat-list" id="chatList" role="log" aria-live="polite">
-              <div class="chat-empty">
-                <span class="chat-empty-emoji">💬</span>
-                Belum ada pesan. Sapa dulu yuk!
-              </div>
+            <div class="chat-list" id="chatList" role="log" aria-live="polite" aria-label="Obrolan">
+              <div class="chat-empty">Belum ada pesan. Sapa dulu yuk!</div>
             </div>
-            <button type="button" class="new-msg-pill" id="newMsgPill" hidden>Pesan baru ↓</button>
+            <button type="button" class="new-msg-pill" id="newMsgPill" hidden>Pesan baru <svg class="i"><use href="ui/icons.svg#down"/></svg></button>
           </div>
           <div class="typing-indicator" id="typingIndicator" aria-live="polite">
             <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span id="typingText"></span>
           </div>
           <div class="react-row">
-          <div class="react-bar" id="reactBar" aria-label="Kirim reaksi">
-            <button type="button" data-emoji="❤️" title="Reaksi ❤️">❤️</button>
-            <button type="button" data-emoji="😂" title="Reaksi 😂">😂</button>
-            <button type="button" data-emoji="😮" title="Reaksi 😮">😮</button>
-            <button type="button" data-emoji="😢" title="Reaksi 😢">😢</button>
-            <button type="button" data-emoji="👍" title="Reaksi 👍">👍</button>
-            <button type="button" data-emoji="🔥" title="Reaksi 🔥">🔥</button>
-            <button type="button" data-emoji="🎉" title="Reaksi 🎉">🎉</button>
-            <button type="button" data-emoji="😍" title="Reaksi 😍">😍</button>
-          </div>
-            <button type="button" class="sb-toggle" id="sbToggle" title="Buka soundboard" aria-expanded="false" aria-controls="soundboard">🎵 <span>Sound</span></button>
+            <div class="react-bar" id="reactBar" aria-label="Kirim reaksi">
+              <button type="button" data-emoji="❤️" title="Reaksi ❤️">❤️</button>
+              <button type="button" data-emoji="😂" title="Reaksi 😂">😂</button>
+              <button type="button" data-emoji="😮" title="Reaksi 😮">😮</button>
+              <button type="button" data-emoji="😢" title="Reaksi 😢">😢</button>
+              <button type="button" data-emoji="👍" title="Reaksi 👍">👍</button>
+              <button type="button" data-emoji="🔥" title="Reaksi 🔥">🔥</button>
+              <button type="button" data-emoji="🎉" title="Reaksi 🎉">🎉</button>
+              <button type="button" data-emoji="😍" title="Reaksi 😍">😍</button>
+            </div>
+            <button type="button" class="sb-toggle" id="sbToggle" title="Soundboard" aria-label="Soundboard" aria-expanded="false" aria-controls="soundboard"><svg class="i"><use href="ui/icons.svg#music"/></svg></button>
           </div>
           <div class="soundboard" id="soundboard" hidden>
             <div class="sb-head">
-              <span class="sb-title">🎵 Soundboard <small>terdengar oleh semua</small></span>
-              <button type="button" class="sb-mute" id="sbMute" title="Bisukan soundboard">🔊</button>
+              <span class="sb-title">Suara untuk semua</span>
+              <button type="button" class="sb-mute" id="sbMute" title="Bisukan soundboard" aria-label="Bisukan soundboard"><svg class="i i-on"><use href="ui/icons.svg#sound"/></svg><svg class="i i-off"><use href="ui/icons.svg#mute"/></svg></button>
               <input type="range" class="sb-volume" id="sbVolume" min="0" max="100" step="5" aria-label="Volume soundboard">
             </div>
             <div class="sb-grid" id="sbGrid"></div>
@@ -154,10 +142,8 @@
             </details>
           </div>
           <form class="chat-form" id="chatForm">
-            <input type="text" id="chatInput" maxlength="300" placeholder="Tulis pesan…" autocomplete="off" enterkeyhint="send">
-            <button type="submit" class="chat-send" id="chatSend" aria-label="Kirim pesan" disabled>
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
-            </button>
+            <input type="text" id="chatInput" maxlength="300" placeholder="Tulis pesan" aria-label="Pesan" autocomplete="off" enterkeyhint="send">
+            <button type="submit" class="chat-send" id="chatSend" aria-label="Kirim pesan" disabled><svg class="i"><use href="ui/icons.svg#send"/></svg></button>
           </form>
         </section>
       </aside>
